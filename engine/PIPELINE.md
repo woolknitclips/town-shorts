@@ -2,7 +2,10 @@
 
 Series format: "In this town, every(body/pet/…) ___. Except mine/me." A wacky but logical story with a twist ending,
 told fast (a cut about every 1–1.5 s), about 20–30 s long, vertical 1080x1920, 30 fps.
-Style: Roblox-like R15 avatars (white skin, default smile, bacon/messy hair, jackets, jeans, sneakers),
+Style: SIMPLE BLOCKY people (the user's choice, Dec 2026 — like a classic block avatar): flat-colored box torso, box arms
+in the shirt color, box legs in the pants color, round head with a simple face, one chunky block of hair. `avatar()` draws this
+by default (`r15.STYLE = 'blocky'`); never switch back to the older detailed R15 look (`STYLE = 'r15'`).
+Keep it simple: flat colors, no extra detail on the bodies. Setting:
 busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
@@ -14,13 +17,17 @@ white chat bubbles for talking characters. Original characters only — never ch
 - 2–4 chat bubbles per episode, including from background townspeople ("did you see that?!", "no way", "lol").
 - Fill the frame front-to-back: something in the foreground, the main characters mid-ground, busy street behind.
   Never let a crowd member block the main character's face.
+- SPACE PEOPLE APART (user request): characters must never touch, overlap or clip into each other. `crowd()` gives everyone
+  their own slot at least `gap` (1.5) apart and moves each sidewalk at one speed; keep that. Place main/side characters at
+  least 1.4 apart in x (more when arms are raised), use `avoid=(x, half_width, z_max)` to keep the crowd clear of them,
+  and in circles/huddles use a radius big enough that neighbors don't touch. Check this on the stills sheet.
 - Camera never sits still: push-ins, small handheld shake, and at least two shots with a moving or swooping camera.
 - Indoor or stage scenes get an audience with mixed reactions, plus confetti or props on big moments.
 
 ## Files
 - `block.c` — the raymarching renderer (compile: `gcc -O3 -march=native -ffast-math -fopenmp block.c -o block -lm`).
 - `yarn3d.py` — Scene builder + `render_scene()` (set `yarn3d.RENDERER='block'`, `yarn3d.BLOOM=True`).
-- `r15.py` — `avatar()` (Roblox-style people), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
+- `r15.py` — `avatar()` (blocky people), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
 - `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
 - `ep3.py` — the Kevin-the-rock episode: the TEMPLATE for new episodes (LINES, SPLIT, shot builders, crowd(), BUBBLES,
