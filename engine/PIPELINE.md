@@ -17,16 +17,17 @@ white chat bubbles for talking characters. Original characters only — never ch
 - `post.py` — engagement pass: hook title, zoom punches, shake, flash, SFX (boom, ding, rimshot, sting, cheer).
 
 ## Voice
-VoiceStudio (local MCP on the user's PC), profile `470d1706` "Upbeat Narrator Girl", `speed 1.15`, `steps 32`,
-`instruct "excited, upbeat storyteller"`, one generate_speech call per line. Then raise pitch 2 semitones:
-`ffmpeg -i in.wav -af aresample=44100,asetrate=49480,aresample=44100 -ac 1 out.wav`.
-Check every line is not silent/whispery (envelope check); regenerate failures with `steps 16` and no instruct.
-Do NOT use profile f70ea807 (teen, very high pitch) — it produces whispery gibberish.
+Kokoro voice "af_heart" (the user's choice, "Voice sample A"), speed 1.15, pitched up 2 semitones — all done by
+`engine/voice.py` in the cloud workspace (no computer or VoiceStudio needed):
+`pip install --break-system-packages kokoro-onnx soundfile` then
+`python3 engine/voice.py EPDIR/vo2 "line 1" "line 2" ...` → EPDIR/vo2/p0.wav, p1.wav, ...
+The model (~350 MB) downloads from GitHub releases on first use into `models/` (git-ignored; do not commit it).
 Measure each line with a low threshold (0.004) so shot lengths fit the whole line.
+VoiceStudio is no longer used.
 
 ## Steps per episode
 1. Write a NEW random story (never reuse a premise; check `episodes/log.md`). ~13 short lines.
-2. Generate + check voice lines into `ep/vo2/p{i}.wav`.
+2. Generate the voice lines with `engine/voice.py` into `EPDIR/vo2/p{i}.wav`.
 3. Copy `ep3.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
 4. Render (`SPP=1`, 576x1024 upscaled), then `post.py` (update its events to the new lines).
 5. Save to `episodes/NNN Title.mp4`, append to `episodes/log.md`.
