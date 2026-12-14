@@ -1,1 +1,4 @@
 models/
+__pycache__/
+engine/block
+engine/ep*/
