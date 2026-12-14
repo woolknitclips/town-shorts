@@ -32,5 +32,14 @@ Measure each line with a low threshold (0.004) so shot lengths fit the whole lin
 5. Save to `episodes/NNN Title.mp4`, append to `episodes/log.md`.
 6. Publish: put the mp4 at a public URL (GitHub repo), then Windsor.ai:
    - YouTube `upload_video` (account 199361): title ≤100 chars ending with `#shorts`, description, tags,
-     `made_for_kids=false`, `privacy_status=public`.
-   - TikTok `create_video_post` (account woolknitnews): caption with hashtags; label as AI-generated.
+     `made_for_kids=false`, `privacy_status=public`, `category_id="23"` (Comedy).
+     HASHTAGS (description): put exactly these three FIRST, on the first line, because YouTube shows the first three
+     above the title: `#shorts #animation #funny`. Then a 1–2 sentence teaser of the story, then the line
+     "New episode every few hours. Subscribe so you don't miss the next weird town!", then a final line with
+     `#roblox #robloxanimation #storytime #comedy #cartoon`, ONE or TWO episode-specific topic hashtags
+     (e.g. #talkingpets, #petrock, #superheroes — real, commonly searched words about the episode's subject), and `#woolknit`.
+     Keep the total at 10–12 hashtags — never more than 15. No spaces inside hashtags; nothing misleading or off-topic.
+     TAGS (keywords field, not shown to viewers): shorts, animation, funny, roblox, roblox animation, roblox story,
+     storytime, comedy, cartoon, funny animation, in this town, except me, woolknit, plus 2–3 episode-specific keywords.
+   - TikTok `create_video_post` (account woolknitnews): caption = one-line teaser + `#fyp #animation #funny #roblox
+     #robloxanimation #storytime #comedy` + 1–2 episode-specific tags + `#woolknit`; label as AI-generated.
