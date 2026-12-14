@@ -41,5 +41,12 @@ Measure each line with a low threshold (0.004) so shot lengths fit the whole lin
      Keep the total at 10–12 hashtags — never more than 15. No spaces inside hashtags; nothing misleading or off-topic.
      TAGS (keywords field, not shown to viewers): shorts, animation, funny, roblox, roblox animation, roblox story,
      storytime, comedy, cartoon, funny animation, in this town, except me, woolknit, plus 2–3 episode-specific keywords.
-   - TikTok `create_video_post` (account woolknitnews): caption = one-line teaser + `#fyp #animation #funny #roblox
-     #robloxanimation #storytime #comedy` + 1–2 episode-specific tags + `#woolknit`; label as AI-generated.
+   - TikTok via the Blotato MCP connector (Windsor's TikTok posting refuses our URLs — do not use it):
+     a) `blotato_upload_media` with url = the raw GitHub URL → returns a Blotato-hosted URL.
+     b) `blotato_list_accounts` (platform tiktok) and post to EVERY TikTok account listed there (the user wants the same
+        video on all their TikTok accounts; currently @leonida.state.news id 75159, and @woolknitnews once it is added).
+     c) `blotato_create_post` for each: platform "tiktok", mediaUrls [Blotato URL], privacyLevel PUBLIC_TO_EVERYONE,
+        disabledComments/disabledDuet/disabledStitch false, isBrandedContent false, isYourBrand false, isAiGenerated true.
+        Poll `blotato_get_post_status` (≥10 s apart) until published; record the public URL.
+     TikTok CAPTION (text): one-line teaser + `#fyp #foryou #foryoupage #viral #funny #animation #roblox #robloxanimation
+     #storytime #comedy` + 1–2 episode-specific topic hashtags + `#woolknit` (about 13 hashtags; keep them relevant).
