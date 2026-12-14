@@ -173,34 +173,46 @@ def blip():
     return (np.sin(2 * np.pi * (880 + 900 * (t > 0.08)) * t) * env(n, 0.002, 0.07) * 0.18).astype(np.float32)
 
 
+def pop(f0=900, vol=0.09):
+    n = int(SR * 0.09); t = np.arange(n) / SR
+    f = f0 * (1 + 1.5 * np.exp(-t * 60))
+    return (np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.001, 0.025) * vol).astype(np.float32)
+
+
+def soft_boing(vol=0.08):
+    return boing(0.3, 220, 480, vol)
+
+
 def audio():
+    """small, fun SFX only (user request): pops, boings, light coin clinks, quiet crowd laughs. No booms."""
     a = load_wav('ep5/audio.wav')
     a = np.concatenate([a, np.zeros(int(SR * 0.5), np.float32)])
 
     def put(x, t, g=1.0):
         s = int(t * SR); a[s:s + len(x)] += x[:len(a) - s] * g
-    put(ding(), wt(0, 10))
-    put(coin_shower(0.8, 6, 1), wt(1, 3), 0.8)
-    put(boom(), wt(2, 7) - 0.02, 0.5)
-    put(coin_shower(0.6, 4, 2), wt(3, 1), 0.6)
-    put(ding(), wt(3, 9))
-    put(crickets(), wt(5, 2) - 0.05, 1.0)
-    put(sting(), wt(6, 8))
-    put(blip(), wt(8, 2)); put(blip(), wt(8, 6), 0.8); put(blip(), wt(9, 3), 0.7)
-    put(boom(), wt(11, 3) - 0.02, 0.7)
-    put(cheer(starts[13] - wt(11, 3)), wt(11, 3) + 0.05, 0.55)
-    put(coin_shower(1.4, 18, 3), wt(12, 0), 0.9)
-    put(boom(), wt(13, 6) - 0.02, 0.6)
-    put(cheer(starts[14] - wt(13, 6)), wt(13, 6) + 0.05, 0.5)
-    put(coin_shower(1.0, 10, 4), wt(14, 7), 0.7)
-    put(rimshot(), wt(17, 2) + 0.25, 0.8)
-    put(cheer(starts[18] - wt(17, 3)), wt(17, 3) + 0.05, 0.55)
+    put(ding(), wt(0, 10), 0.5)
+    put(coin_shower(0.8, 6, 1), wt(1, 3), 0.4)
+    put(pop(), wt(2, 7))
+    put(coin_shower(0.6, 4, 2), wt(3, 1), 0.3)
+    put(ding(), wt(3, 9), 0.5)
+    put(crickets(), wt(5, 2) - 0.05, 0.8)
+    put(blip(), wt(8, 2), 0.6); put(blip(), wt(8, 6), 0.5); put(blip(), wt(9, 3), 0.5)
+    put(pop(700), wt(11, 3))
+    put(cheer(starts[13] - wt(11, 3)), wt(11, 3) + 0.05, 0.18)
+    put(coin_shower(1.4, 18, 3), wt(12, 0), 0.4)
+    put(soft_boing(), wt(13, 6))
+    put(cheer(starts[14] - wt(13, 6)), wt(13, 6) + 0.05, 0.15)
+    put(coin_shower(1.0, 10, 4), wt(14, 7), 0.35)
+    put(soft_boing(0.07), wt(17, 2) + 0.2)
+    put(cheer(starts[18] - wt(17, 3)), wt(17, 3) + 0.05, 0.18)
     a /= max(1, np.abs(a).max() / 0.97)
     write_wav('ep5/audio_post.wav', a)
 
 
 if __name__ == '__main__':
-    video(); audio()
+    if not os.path.exists(OUTF + '.v.mp4'):
+        video()
+    audio()
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', OUTF + '.v.mp4', '-i', 'ep5/audio_post.wav', '-map', '0:v', '-map', '1:a',
                     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUTF], check=True)
     print('done')

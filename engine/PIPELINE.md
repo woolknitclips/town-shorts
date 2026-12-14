@@ -35,6 +35,10 @@ Design (on top of the LOTS OF LIFE rules):
   "$$$", hearts, sparkles) — scale-pop in, wobble, fade out. 3–6 per episode.
 - Captions: the current word-by-word captions in the middle of the frame (white, bold, black outline).
 - Music: an emotional/soft original backing track under the narration that swells at the payoff (no copyrighted songs).
+- SOUND EFFECTS (user request, Dec 2026): only small, fun effects — pops, soft boings, light coin clinks/dings, phone blips,
+  crickets, quiet crowd laughs. NEVER use loud hits: no `boom()`, no big stings, no loud cheers or rimshots. Every SFX must sit
+  at or below the narration level (crowd sounds at gain ~0.15–0.2, coin showers ~0.3–0.4). Check the loudest SFX moment is
+  no louder than plain speech before publishing. Use `post5.py`'s `audio()` (pop, soft_boing) as the template.
 
 ## LOTS OF LIFE (the user's top request — check every shot against this)
 - Every outdoor shot uses `suburb_l(...)` / `town_life(...)` AND a `crowd(...)`: cars driving by, people walking with dogs
@@ -65,7 +69,8 @@ Design (on top of the LOTS OF LIFE rules):
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
 - `ep3.py` — the Kevin-the-rock episode: the TEMPLATE for new episodes (LINES, SPLIT, shot builders, crowd(), BUBBLES,
   word captions, beat + whooshes). `python3 ep3.py stills 270` makes a contact sheet; `SPP=1 python3 ep3.py render` renders.
-- `post.py` — engagement pass: hook title, zoom punches, shake, flash, SFX (boom, ding, rimshot, sting, cheer).
+- `post.py` / `post5.py` — engagement pass: hook title, zoom punches, shake, flash, SFX. Copy `post5.py` (small, quiet SFX only —
+  never boom/sting/loud cheer).
 
 ## Voice
 Kokoro voice "af_heart" (the user's choice, "Voice sample A"), speed 1.15, pitched up 2 semitones — all done by
