@@ -65,43 +65,59 @@ JACKETS = [None, None, '#1c1c1e', '#3a6fb0', '#5a3d2b', '#2e7d32', None]
 SKINS15 = [WHITE, WHITE, WHITE, '#f5cd8f', '#a8693f', '#6e4429', WHITE]
 
 
-def rperson(rng):
+def rperson(rng, hair=None):
     return dict(skin=SKINS15[rng.integers(len(SKINS15))], shirt=SHIRTS[rng.integers(len(SHIRTS))],
                 pants=['#2b3f5c', '#1f2a44', '#7a2a3a', '#3a3a3a', '#5a6f8a', '#22301c'][rng.integers(6)],
                 hat=['hair', 'hair', 'bun', 'long', 'cap', 'beanie', 'hair'][rng.integers(7)],
-                hair=['#b5541e', '#d94a1a', '#3b2414', '#111111', '#e8c26a', '#7a3b1b'][rng.integers(6)],
+                hair=hair or ['#b5541e', '#d94a1a', '#3b2414', '#111111', '#e8c26a', '#7a3b1b'][rng.integers(6)],
                 hatcol=SHIRTS[rng.integers(len(SHIRTS))], jacket=JACKETS[rng.integers(len(JACKETS))],
                 stripes=bool(rng.random() < 0.3), denim=bool(rng.random() < 0.7))
 
 
-def crowd(sc, t, seed, n=14, xr=(-6, 6), pets=0.5, near=-2.2, far=4.5, walking=True, look_at=None, mood=None, cheer=False):
-    """Townspeople walking along both sidewalks and standing in yards, many with talking pets."""
+def crowd(sc, t, seed, n=14, xr=(-6, 6), pets=0.5, near=-2.2, far=4.5, walking=True, look_at=None, mood=None, cheer=False,
+          hair=None, jump=False, avoid=None, gap=1.5):
+    """Townspeople on both sidewalks and in the yards, many with pets. Everyone gets their own slot at least
+    `gap` apart (people on a sidewalk all walk the same way at the same speed), so nobody overlaps.
+    avoid=(x, half_width, z_max) keeps a clear space around the main characters."""
     rng = np.random.default_rng(seed)
+    lo = xr[0] - 2
+    span = xr[1] - xr[0] + 4
+    slots = max(1, int(span // gap))
+    lane_sp = [rng.uniform(0.75, 1.0) if walking else 0.0, rng.uniform(0.75, 1.0) if walking else 0.0, 0.0]
+    lane_dir = [1, -1, 1]
+    yard_z = [2.75, 3.55, 4.35, 5.15]
+    used = [set(), set(), set()]
     for k in range(n):
-        p = rperson(rng)
-        lane = rng.integers(3)
-        z = [-1.9, 1.9, rng.uniform(2.6, far)][lane]
-        if z < near:
-            continue
-        dirn = 1 if rng.random() < 0.5 else -1
-        sp = rng.uniform(0.7, 1.2) if (walking and lane < 2) else 0.0
-        x0 = rng.uniform(xr[0] - 2, xr[1] + 2)
-        span = xr[1] - xr[0] + 4
-        x = (x0 + dirn * sp * t - (xr[0] - 2)) % span + (xr[0] - 2)
-        yaw = 0.0
+        p = rperson(rng, hair)
+        lane = int(rng.integers(3))
+        slot = int(rng.integers(slots))
+        row = int(rng.integers(len(yard_z))) if lane == 2 else 0
         m = mood or ['smile', 'smile', 'flat', 'smug'][rng.integers(4)]
+        petr, petc, pett = rng.random(), rng.integers(4), rng.random()
+        key = (slot, row)
+        if key in used[lane]:
+            continue
+        used[lane].add(key)
+        z = [-1.9, 1.9, yard_z[row]][lane]
+        if z < near or z > far + 0.7:
+            continue
+        dirn, sp = lane_dir[lane], lane_sp[lane]
+        x = (slot * gap + (row % 2) * gap / 2 + dirn * sp * t) % span + lo
+        if avoid is not None and abs(x - avoid[0]) < avoid[1] and z < avoid[2]:
+            continue
         lk = (dirn * 0.8, 0) if look_at is None else look_at
         arm = 2.5 + 0.4 * math.sin(t * 12 + k) if cheer else 0.08
-        noob(sc, (x, 0.12 if lane < 2 else 0.0, z), 0.8, yaw, mood=m, talk=0.0, arm=arm,
+        j = abs(math.sin(t * 6 + k * 1.7)) * 0.4 if jump else 0.0
+        yaw = dirn * 0.5 if (sp > 0 and lane < 2) else 0.0
+        y0 = 0.12 if lane < 2 else 0.0
+        noob(sc, (x, y0, z), 0.8, yaw, mood=m, talk=0.0, arm=arm, jump=j,
              look=lk, walk=t * 8 * sp + k, swing=1.0 if sp > 0 else 0.0, **p)
-        if rng.random() < pets:
-            px = x + dirn * 0.55
-            if rng.random() < 0.5:
-                dog(sc, (px, 0.12 if lane < 2 else 0, z - 0.3), 0.55, col=['#c98a4b', '#f2f2f2', '#3b2a20', '#d9b27c'][rng.integers(4)],
-                    talk=tk(t, k), t=t)
+        if petr < pets:
+            px = x + dirn * 0.62
+            if pett < 0.5:
+                dog(sc, (px, y0, z - 0.3), 0.55, col=['#c98a4b', '#f2f2f2', '#3b2a20', '#d9b27c'][petc], t=t)
             else:
-                cat(sc, (px, 0.12 if lane < 2 else 0, z - 0.3), 0.55, col=['#f4f1ec', '#ff9a3c', '#555555', '#e6d3b3'][rng.integers(4)],
-                    talk=tk(t, k + 1), t=t)
+                cat(sc, (px, y0, z - 0.3), 0.55, col=['#f4f1ec', '#ff9a3c', '#555555', '#e6d3b3'][petc], t=t)
 
 
 def cam(c, g, t, dur, push=0.15, shake=0.012, fov=50):

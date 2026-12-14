@@ -86,38 +86,49 @@ def rperson(rng, hair=None):
 
 
 def crowd(sc, t, seed, n=14, xr=(-6, 6), pets=0.5, near=-2.2, far=4.5, walking=True, look_at=None, mood=None, cheer=False,
-          hair=None, jump=False, avoid=None):
-    """Townspeople walking along both sidewalks and standing in yards, with pets. Rainbow of hair colors."""
+          hair=None, jump=False, avoid=None, gap=1.5):
+    """Townspeople on both sidewalks and in the yards, many with pets. Everyone gets their own slot at least
+    `gap` apart (people on a sidewalk all walk the same way at the same speed), so nobody overlaps.
+    avoid=(x, half_width, z_max) keeps a clear space around the main characters."""
     rng = np.random.default_rng(seed)
+    lo = xr[0] - 2
+    span = xr[1] - xr[0] + 4
+    slots = max(1, int(span // gap))
+    lane_sp = [rng.uniform(0.75, 1.0) if walking else 0.0, rng.uniform(0.75, 1.0) if walking else 0.0, 0.0]
+    lane_dir = [1, -1, 1]
+    yard_z = [2.75, 3.55, 4.35, 5.15]
+    used = [set(), set(), set()]
     for k in range(n):
         p = rperson(rng, hair)
-        lane = rng.integers(3)
-        z = [-1.9, 1.9, rng.uniform(2.6, far)][lane]
-        dirn = 1 if rng.random() < 0.5 else -1
-        sp = rng.uniform(0.7, 1.2) if (walking and lane < 2) else 0.0
-        x0 = rng.uniform(xr[0] - 2, xr[1] + 2)
-        span = xr[1] - xr[0] + 4
-        x = (x0 + dirn * sp * t - (xr[0] - 2)) % span + (xr[0] - 2)
-        petr = rng.random(); petc = rng.integers(4); pett = rng.random()
+        lane = int(rng.integers(3))
+        slot = int(rng.integers(slots))
+        row = int(rng.integers(len(yard_z))) if lane == 2 else 0
         m = mood or ['smile', 'smile', 'flat', 'smug'][rng.integers(4)]
-        if z < near:
+        petr, petc, pett = rng.random(), rng.integers(4), rng.random()
+        key = (slot, row)
+        if key in used[lane]:
             continue
+        used[lane].add(key)
+        z = [-1.9, 1.9, yard_z[row]][lane]
+        if z < near or z > far + 0.7:
+            continue
+        dirn, sp = lane_dir[lane], lane_sp[lane]
+        x = (slot * gap + (row % 2) * gap / 2 + dirn * sp * t) % span + lo
         if avoid is not None and abs(x - avoid[0]) < avoid[1] and z < avoid[2]:
             continue
         lk = (dirn * 0.8, 0) if look_at is None else look_at
         arm = 2.5 + 0.4 * math.sin(t * 12 + k) if cheer else 0.08
         j = abs(math.sin(t * 6 + k * 1.7)) * 0.4 if jump else 0.0
-        yaw = 0.0 if not walking or lane == 2 else dirn * 0.5
-        noob(sc, (x, 0.12 if lane < 2 else 0.0, z), 0.8, yaw, mood=m, talk=0.0, arm=arm, jump=j,
+        yaw = dirn * 0.5 if (sp > 0 and lane < 2) else 0.0
+        y0 = 0.12 if lane < 2 else 0.0
+        noob(sc, (x, y0, z), 0.8, yaw, mood=m, talk=0.0, arm=arm, jump=j,
              look=lk, walk=t * 8 * sp + k, swing=1.0 if sp > 0 else 0.0, **p)
         if petr < pets:
-            px = x + dirn * 0.55
+            px = x + dirn * 0.62
             if pett < 0.5:
-                dog(sc, (px, 0.12 if lane < 2 else 0, z - 0.3), 0.55, col=['#c98a4b', '#f2f2f2', '#3b2a20', '#d9b27c'][petc],
-                    talk=0.0, t=t)
+                dog(sc, (px, y0, z - 0.3), 0.55, col=['#c98a4b', '#f2f2f2', '#3b2a20', '#d9b27c'][petc], t=t)
             else:
-                cat(sc, (px, 0.12 if lane < 2 else 0, z - 0.3), 0.55, col=['#f4f1ec', '#ff9a3c', '#555555', '#e6d3b3'][petc],
-                    t=t)
+                cat(sc, (px, y0, z - 0.3), 0.55, col=['#f4f1ec', '#ff9a3c', '#555555', '#e6d3b3'][petc], t=t)
 
 
 def cam(c, g, t, dur, push=0.15, shake=0.012, fov=50):

@@ -58,10 +58,75 @@ def hair_long(sc, hy, top, R, col, spiky=True):
                    (0.18 * math.cos(a), top + 0.3, 0.04 + 0.16 * math.sin(a)), 0.07, col, 0.02, mat=HAIR)
 
 
+STYLE = 'blocky'   # 'blocky' = simple classic block people (the user's chosen look); 'r15' = older detailed avatars
+
+
+def blocky(sc, pos, s=1.0, yaw=0.0, skin=WHITE, shirt='#2f7fd6', pants='#2b3f5c', hat=None, mood='smile', talk=0.0,
+           arm=0.0, arm2=None, look=(0, 0), lid=0.0, walk=0.0, hair='#b5541e', hatcol=None, hold=0.0, swing=0.0,
+           jacket=None, stripes=False, denim=True, shoes='#1a1a1a', sit=False, jump=0.0, glasses=False):
+    """Simple classic blocky person: flat-colored box torso, box arms (shirt color), box legs (pants color),
+    round head with a simple face, chunky block hair. Same arguments and anchors as avatar(). ~2.3*s tall."""
+    sc.push((pos[0], pos[1] + jump * s, pos[2]), rotm(yaw, 0, 0), s)
+    u = 0.23                         # half a block: torso is 4u wide, 4u tall, 2u deep
+    top_col = jacket or shirt
+    for side, ph in ((-1, 0.0), (1, math.pi)):          # legs
+        a = math.sin(walk + ph) * 0.6 * swing + (1.45 if sit else 0) + (0.3 * jump if jump else 0) * (1 if side < 0 else -0.6)
+        sc.push((side * u, 4 * u, 0), rotm(0, a, 0), 1.0)
+        sc.box((0, -2 * u, 0), (u * 0.98, 2 * u, u * 0.98), pants, SMOOTH, round_=0.015)
+        sc.pop()
+    sc.box((0, 6 * u, 0), (2 * u, 2 * u, u), top_col, STRIPE if (stripes and not jacket) else SMOOTH, freq=9, round_=0.015)
+    if jacket:
+        sc.box((0, 6 * u, -u - 0.004), (0.7 * u, 1.95 * u, 0.006), shirt, SMOOTH, round_=0.004)
+    anchors = {}
+    a2 = arm if arm2 is None else arm2
+    for side, a, ph in ((-1, arm, math.pi), (1, a2, 0.0)):   # arms hang from the shoulder corners
+        pitch = hold * 1.5 + math.sin(walk + ph) * 0.6 * swing + (0.4 if sit else 0)
+        sc.push((side * 3 * u, 7.6 * u, 0), rotm(0, pitch, -side * (a + 0.03)), 1.0)
+        sc.box((0, -1.6 * u, 0), (u * 0.98, 2 * u, u * 0.98), top_col, SMOOTH, round_=0.015)
+        anchors['hand%d' % side] = sc._w((0, -3.5 * u, 0))
+        sc.pop()
+    hy = 8 * u + 0.29
+    R = 0.29
+    sc.cyl((0, hy, 0), R, 0.27, skin, SMOOTH, round_=0.12)
+    rface(sc, (0, hy, 0), R, mood, talk, look, lid)
+    if glasses:
+        sc.box((0, hy + 0.05, -R - 0.005), (0.2, 0.05, 0.01), '#111111', PLASTIC, round_=0.02)
+    top = hy + 0.27
+    cols = hair if isinstance(hair, (list, tuple)) else [hair]
+    if hat in (None, 'hair', 'bun', 'long'):
+        sc.box((0, top + 0.0, 0.02), (R + 0.05, 0.13, R + 0.06), cols[0], SMOOTH, round_=0.07)           # hair block
+        sc.box((0.03, top - 0.1, -R - 0.03), (R - 0.02, 0.07, 0.05), cols[1 % len(cols)], SMOOTH, round_=0.04,
+               R=rotm(0, 0, -0.08))                                                                      # side-swept fringe
+        sc.box((0, hy + 0.02, R - 0.01), (R + 0.05, 0.25, 0.07), cols[2 % len(cols)], SMOOTH, round_=0.05)  # back
+        for sx in (-1, 1):                                                                               # sideburns
+            sc.box((sx * (R + 0.02), hy + 0.1, 0.03), (0.05, 0.13, R * 0.8), cols[(3 + sx) % len(cols)], SMOOTH, round_=0.04)
+        if hat == 'long':
+            for sx in (-1, 1):
+                sc.box((sx * (R + 0.02), hy - 0.12, 0.05), (0.05, 0.3, 0.22), cols[(2 + sx) % len(cols)], SMOOTH, round_=0.03)
+        if hat == 'bun':
+            sc.box((0, top + 0.17, 0.08), (0.11, 0.09, 0.11), cols[len(cols) // 2], SMOOTH, round_=0.04)
+    elif hat in ('cap', 'mail'):
+        c = hatcol or ('#2d5fb8' if hat == 'mail' else '#e8322b')
+        sc.box((0, top - 0.06, 0.02), (R + 0.03, 0.05, R + 0.04), cols[0], SMOOTH, round_=0.03)
+        sc.box((0, top + 0.03, 0.0), (R + 0.04, 0.09, R + 0.04), c, SMOOTH, round_=0.05)
+        sc.box((0, top - 0.04, -R - 0.12), (0.2, 0.02, 0.12), c, SMOOTH, round_=0.01)
+    elif hat == 'beanie':
+        c = hatcol or '#ff7a1a'
+        sc.box((0, top + 0.01, 0.0), (R + 0.04, 0.12, R + 0.04), c, SMOOTH, round_=0.06)
+        sc.box((0, top + 0.17, 0), (0.06, 0.05, 0.06), '#ffffff', SMOOTH, round_=0.03)
+    anchors['head'] = sc._w((0, hy, 0))
+    anchors['top'] = sc._w((0, top + 0.3, 0))
+    sc.pop()
+    return anchors
+
+
 def avatar(sc, pos, s=1.0, yaw=0.0, skin=WHITE, shirt='#2f7fd6', pants='#2b3f5c', hat=None, mood='smile', talk=0.0,
            arm=0.0, arm2=None, look=(0, 0), lid=0.0, walk=0.0, hair='#b5541e', hatcol=None, hold=0.0, swing=0.0,
            jacket=None, stripes=False, denim=True, shoes='#1a1a1a', sit=False, jump=0.0, glasses=False):
-    """R15-ish avatar on pos (feet), facing -z. ~2.3*s tall."""
+    """Person on pos (feet), facing -z. ~2.3*s tall. Uses the blocky style unless STYLE == 'r15'."""
+    if STYLE == 'blocky':
+        return blocky(sc, pos, s, yaw, skin, shirt, pants, hat, mood, talk, arm, arm2, look, lid, walk, hair, hatcol, hold,
+                      swing, jacket, stripes, denim, shoes, sit, jump, glasses)
     sc.push((pos[0], pos[1] + jump * s, pos[2]), rotm(yaw, 0, 0), s)
     pm = DENIM if denim else SMOOTH
     for k, x in ((0, -0.19), (math.pi, 0.19)):
