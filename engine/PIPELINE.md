@@ -1,0 +1,36 @@
+# Town Shorts — how each episode is made
+
+Series format: "In this town, every(body/pet/…) ___. Except mine/me." A wacky but logical story with a twist ending,
+told fast (a cut about every 1–1.5 s), about 20–30 s long, vertical 1080x1920, 30 fps.
+Style: Roblox-like R15 avatars (white skin, default smile, bacon/messy hair, jackets, jeans, sneakers),
+busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
+white chat bubbles for talking characters. Original characters only — never characters from shows or games.
+
+## Files
+- `block.c` — the raymarching renderer (compile: `gcc -O3 -march=native -ffast-math -fopenmp block.c -o block -lm`).
+- `yarn3d.py` — Scene builder + `render_scene()` (set `yarn3d.RENDERER='block'`, `yarn3d.BLOOM=True`).
+- `r15.py` — `avatar()` (Roblox-style people), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
+- `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
+- `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
+- `ep3.py` — the Kevin-the-rock episode: the TEMPLATE for new episodes (LINES, SPLIT, shot builders, crowd(), BUBBLES,
+  word captions, beat + whooshes). `python3 ep3.py stills 270` makes a contact sheet; `SPP=1 python3 ep3.py render` renders.
+- `post.py` — engagement pass: hook title, zoom punches, shake, flash, SFX (boom, ding, rimshot, sting, cheer).
+
+## Voice
+VoiceStudio (local MCP on the user's PC), profile `470d1706` "Upbeat Narrator Girl", `speed 1.15`, `steps 32`,
+`instruct "excited, upbeat storyteller"`, one generate_speech call per line. Then raise pitch 2 semitones:
+`ffmpeg -i in.wav -af aresample=44100,asetrate=49480,aresample=44100 -ac 1 out.wav`.
+Check every line is not silent/whispery (envelope check); regenerate failures with `steps 16` and no instruct.
+Do NOT use profile f70ea807 (teen, very high pitch) — it produces whispery gibberish.
+Measure each line with a low threshold (0.004) so shot lengths fit the whole line.
+
+## Steps per episode
+1. Write a NEW random story (never reuse a premise; check `episodes/log.md`). ~13 short lines.
+2. Generate + check voice lines into `ep/vo2/p{i}.wav`.
+3. Copy `ep3.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
+4. Render (`SPP=1`, 576x1024 upscaled), then `post.py` (update its events to the new lines).
+5. Save to `episodes/NNN Title.mp4`, append to `episodes/log.md`.
+6. Publish: put the mp4 at a public URL (GitHub repo), then Windsor.ai:
+   - YouTube `upload_video` (account 199361): title ≤100 chars ending with `#shorts`, description, tags,
+     `made_for_kids=false`, `privacy_status=public`.
+   - TikTok `create_video_post` (account woolknitnews): caption with hashtags; label as AI-generated.
