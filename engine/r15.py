@@ -33,13 +33,15 @@ def rface(sc, c, R, mood='smile', talk=0.0, look=(0, 0), lid=0.0):
 
 
 def hair_messy(sc, hy, top, R, col):
+    cols = col if isinstance(col, (list, tuple)) else [col]
+    col = cols[0]
     sc.ell((0, top - 0.02, 0.03), (R + 0.06, 0.15, R + 0.05), col, HAIR)
     for k, (x, y, z, rx, ry, rz, rl) in enumerate((
             (-0.2, top - 0.06, -0.24, 0.12, 0.1, 0.08, 0.5), (0.0, top - 0.03, -0.27, 0.13, 0.11, 0.08, -0.2),
             (0.2, top - 0.07, -0.24, 0.12, 0.1, 0.08, -0.6), (-0.33, hy + 0.06, -0.02, 0.09, 0.2, 0.22, 0.15),
             (0.33, hy + 0.06, -0.02, 0.09, 0.2, 0.22, -0.15), (0.0, hy + 0.05, 0.25, 0.3, 0.22, 0.1, 0.0),
             (-0.12, top + 0.08, 0.0, 0.14, 0.09, 0.14, 0.4), (0.15, top + 0.07, 0.05, 0.13, 0.08, 0.13, -0.5))):
-        sc.ell((x, y, z), (rx, ry, rz), col, HAIR, R=rotm(0, 0, rl))
+        sc.ell((x, y, z), (rx, ry, rz), cols[k % len(cols)], HAIR, R=rotm(0, 0, rl))
 
 
 def hair_long(sc, hy, top, R, col, spiky=True):
