@@ -44,7 +44,7 @@ Measure each line with a low threshold (0.004) so shot lengths fit the whole lin
    - TikTok via the Blotato MCP connector (Windsor's TikTok posting refuses our URLs — do not use it):
      a) `blotato_upload_media` with url = the raw GitHub URL → returns a Blotato-hosted URL.
      b) `blotato_list_accounts` (platform tiktok) and post to EVERY TikTok account listed there (the user wants the same
-        video on all their TikTok accounts; currently @leonida.state.news id 75159, and @woolknitnews once it is added).
+        video on all their TikTok accounts; currently one account, id 75159 — @leonida.state.news, which is the same account as @woolknitnews under an older username).
      c) `blotato_create_post` for each: platform "tiktok", mediaUrls [Blotato URL], privacyLevel PUBLIC_TO_EVERYONE,
         disabledComments/disabledDuet/disabledStitch false, isBrandedContent false, isYourBrand false, isAiGenerated true.
         Poll `blotato_get_post_status` (≥10 s apart) until published; record the public URL.
