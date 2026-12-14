@@ -56,16 +56,17 @@ VoiceStudio is no longer used.
 4. Render (`SPP=1`, 576x1024 upscaled), then `post.py` (update its events to the new lines).
 5. Save to `episodes/NNN Title.mp4`, append to `episodes/log.md`.
 6. Publish: put the mp4 at a public URL (GitHub repo), then Windsor.ai:
-   - YouTube `upload_video` (account 199361): title ≤100 chars ending with `#shorts`, description, tags,
-     `made_for_kids=false`, `privacy_status=public`, `category_id="23"` (Comedy).
+   - YouTube via the Blotato MCP connector (Windsor's YouTube upload hit a daily limit — do not use Windsor):
+     `blotato_create_post` with accountId "62704", platform "youtube", mediaUrls [the Blotato-hosted URL from
+     blotato_upload_media], title (≤100 chars, ends with ` #shorts`), text = the description below,
+     privacyStatus "public", shouldNotifySubscribers true, isMadeForKids false. Poll blotato_get_post_status until
+     published. Call it only ONCE; if interrupted, check blotato_list_posts before retrying so nothing posts twice.
      HASHTAGS (description): put exactly these three FIRST, on the first line, because YouTube shows the first three
      above the title: `#shorts #animation #funny`. Then a 1–2 sentence teaser of the story, then the line
      "New episode every few hours. Subscribe so you don't miss the next weird town!", then a final line with
      `#roblox #robloxanimation #storytime #comedy #cartoon`, ONE or TWO episode-specific topic hashtags
      (e.g. #talkingpets, #petrock, #superheroes — real, commonly searched words about the episode's subject), and `#woolknit`.
      Keep the total at 10–12 hashtags — never more than 15. No spaces inside hashtags; nothing misleading or off-topic.
-     TAGS (keywords field, not shown to viewers): shorts, animation, funny, roblox, roblox animation, roblox story,
-     storytime, comedy, cartoon, funny animation, in this town, except me, woolknit, plus 2–3 episode-specific keywords.
    - TikTok via the Blotato MCP connector (Windsor's TikTok posting refuses our URLs — do not use it):
      a) `blotato_upload_media` with url = the raw GitHub URL → returns a Blotato-hosted URL.
      b) `blotato_list_accounts` (platform tiktok) and post to EVERY TikTok account listed there (the user wants the same
