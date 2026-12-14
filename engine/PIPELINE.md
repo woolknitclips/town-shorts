@@ -9,6 +9,33 @@ Keep it simple: flat colors, no extra detail on the bodies. Setting:
 a floating-island block town (see the reference look under LOTS OF LIFE), busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
+## STORYTELLING + DESIGN (user's reference: a Roblox story short with a "rule of the world" premise)
+Use the reference's STRUCTURE and LOOK only — never copy its story, characters, lines or premise.
+Story structure (aim 35–55 s, 16–22 short lines, still fast cuts every ~1.5–2 s):
+1. HOOK RULE (line 1): "In this town, every time ___, ___." A simple rule with clear stakes (money, points, superpowers,
+   weather, a reward). The rule must be easy to picture in one shot.
+2. HOW IT PLAYS OUT: 2–3 quick shots showing the rule working and who wins/loses because of it.
+3. CONTRAST: two characters on opposite sides of the rule — one thriving (rich, famous, lucky), one struggling
+   (kind but losing out: broken car held with tape, counting coins, empty lunch tray).
+4. THE "ME"/PROTAGONIST NOTICES something small and specific (a sad moment the others miss).
+5. A CLEVER, KIND PLAN that uses the rule itself (e.g. getting the whole town to secretly help), shown in 3–5 beats:
+   a phone/text moment, people agreeing, the plan happening.
+6. HEARTWARMING OR FUNNY PAYOFF: the struggling character's reaction (surprise → happy), the crowd celebrating,
+   then a final one-line button/twist. Wacky premise, but the emotion is sincere.
+Narration: first person or close third person ("one afternoon, ___ saw ___"), plain words, past tense after the hook.
+
+Design (on top of the LOTS OF LIFE rules):
+- Mostly CLOSE-UPS and medium shots: faces fill a third to half of the frame; over-the-shoulder shots; low angles for
+  the "winner", high angles for the sad moment. Fewer wide shots (use them for establishing the place).
+- Real-feeling LOCATIONS built for each story (classroom with desks/whiteboard, hallway with lockers, cafeteria,
+  parking lot, shop counter, bedroom at night) — not only the suburb street. Signs on walls with the place's name.
+- PROPS in hands that tell the story: phones (with a glowing screen), money, sandwiches/trays, coins, cake, trophies.
+- Expressive faces that change with the beat: eyes closed/sleeping, worried brows, big smile, crying, shock.
+- MOTION-GRAPHIC STICKERS popping over the action at key moments (big bold colored text like "+$100", "ZZZ", "!!",
+  "$$$", hearts, sparkles) — scale-pop in, wobble, fade out. 3–6 per episode.
+- Captions: the current word-by-word captions in the middle of the frame (white, bold, black outline).
+- Music: an emotional/soft original backing track under the narration that swells at the payoff (no copyrighted songs).
+
 ## LOTS OF LIFE (the user's top request — check every shot against this)
 - Every outdoor shot uses `suburb_l(...)` / `town_life(...)` AND a `crowd(...)`: cars driving by, people walking with dogs
   and cats on both sidewalks, kids jumping, people on benches, balloons, birds, flowers, mailboxes, lamps.
