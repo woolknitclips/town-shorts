@@ -6,6 +6,17 @@ Style: Roblox-like R15 avatars (white skin, default smile, bacon/messy hair, jac
 busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
+## LOTS OF LIFE (the user's top request — check every shot against this)
+- Every outdoor shot uses `suburb_l(...)` / `town_life(...)` AND a `crowd(...)`: cars driving by, people walking with dogs
+  and cats on both sidewalks, kids jumping, people on benches, balloons, birds, flowers, mailboxes, lamps.
+- Nobody stands still: walkers swing arms and legs, bystanders wave, cheer, jump, point or turn to look (`look=`),
+  pets wag and talk. Background characters react to the story beat (shock faces on a twist, cheering on the payoff).
+- 2–4 chat bubbles per episode, including from background townspeople ("did you see that?!", "no way", "lol").
+- Fill the frame front-to-back: something in the foreground, the main characters mid-ground, busy street behind.
+  Never let a crowd member block the main character's face.
+- Camera never sits still: push-ins, small handheld shake, and at least two shots with a moving or swooping camera.
+- Indoor or stage scenes get an audience with mixed reactions, plus confetti or props on big moments.
+
 ## Files
 - `block.c` — the raymarching renderer (compile: `gcc -O3 -march=native -ffast-math -fopenmp block.c -o block -lm`).
 - `yarn3d.py` — Scene builder + `render_scene()` (set `yarn3d.RENDERER='block'`, `yarn3d.BLOOM=True`).
