@@ -6,7 +6,7 @@ Style: SIMPLE BLOCKY people (the user's choice, Dec 2026 — like a classic bloc
 in the shirt color, box legs in the pants color, round head with a simple face, one chunky block of hair. `avatar()` draws this
 by default (`r15.STYLE = 'blocky'`); never switch back to the older detailed R15 look (`STYLE = 'r15'`).
 Keep it simple: flat colors, no extra detail on the bodies. Setting:
-busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
+a floating-island block town (see the reference look under LOTS OF LIFE), busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
 ## LOTS OF LIFE (the user's top request — check every shot against this)
@@ -21,6 +21,12 @@ white chat bubbles for talking characters. Original characters only — never ch
   their own slot at least `gap` (1.5) apart and moves each sidewalk at one speed; keep that. Place main/side characters at
   least 1.4 apart in x (more when arms are raised), use `avoid=(x, half_width, z_max)` to keep the crowd clear of them,
   and in circles/huddles use a radius big enough that neighbors don't touch. Check this on the stills sheet.
+- FAR-AWAY TOWN SHOTS (user request): the town is a floating island (`island()` in blocks.py: flat dark-green grass,
+  light grey roads and paths, small brightly painted houses with white roofs, round dark trees, brown blocky cliffs around
+  the rim). Open every episode with a far-away shot of the whole island that zooms down onto the main character(s) of the
+  story: use `zoom_in(t, dur, end_cam, end_target)` for shot (0, 0) and give it 1.5–2.5 s (split line 0 late or not at all).
+  Use another `zoom_in` whenever the story moves to a new place (e.g. arriving at the party). End the zoom framed on the
+  story's main character, not on an empty street.
 - Camera never sits still: push-ins, small handheld shake, and at least two shots with a moving or swooping camera.
 - Indoor or stage scenes get an audience with mixed reactions, plus confetti or props on big moments.
 

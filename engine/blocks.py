@@ -168,34 +168,80 @@ def mic(sc, pos, s=1.0):
     sc.sph((x, y + 0.05 * s, z), 0.055 * s, '#5b5b66', PLASTIC)
 
 
+IX, IZ0, IZ1 = 17.0, -10.0, 20.0     # the town is a floating island: x in [-IX, IX], z in [IZ0, IZ1]
+ROCK = ['#7a5536', '#6b4a2f', '#86603d']
+
+
+def island(sc, G='#24661f'):
+    """Floating-island base like the user's reference: flat grass top, brown cliff skirt underneath,
+    and a ring of chunky brown rocks around the rim (the far-away establishing shots show the whole thing)."""
+    cz, hz = (IZ0 + IZ1) / 2, (IZ1 - IZ0) / 2
+    sc.box((0, -0.5, cz), (IX, 0.5, hz), G, SMOOTH, round_=0.0)
+    sc.box((0, -3.0, cz), (IX - 0.3, 2.2, hz - 0.3), '#6b4a2f', SMOOTH, round_=0.3)
+    sc.box((0, -6.0, cz), (IX - 2.5, 1.5, hz - 2.5), '#5e4128', SMOOTH, round_=0.5)
+    rng = np.random.default_rng(77)
+    k = 0
+    for x in np.arange(-IX, IX + 0.1, 3.4):                     # back and front rim
+        for z, side in ((IZ1, 1), (IZ0, -1)):
+            hh = rng.uniform(0.9, 2.2) if side > 0 else rng.uniform(0.3, 0.8)
+            sc.box((x + rng.uniform(-0.5, 0.5), hh - 0.4, z - side * 0.6), (1.8, hh, 1.3), ROCK[k % 3], SMOOTH, round_=0.06,
+                   R=rotm(rng.uniform(-0.4, 0.4), 0, rng.uniform(-0.1, 0.1))); k += 1
+    for z in np.arange(IZ0, IZ1 + 0.1, 3.4):                    # left and right rim
+        for x, side in ((-IX, -1), (IX, 1)):
+            hh = rng.uniform(0.8, 2.0)
+            sc.box((x - side * 0.6, hh - 0.4, z + rng.uniform(-0.5, 0.5)), (1.3, hh, 1.8), ROCK[k % 3], SMOOTH, round_=0.06,
+                   R=rotm(rng.uniform(-0.4, 0.4), 0, rng.uniform(-0.1, 0.1))); k += 1
+
+
 def suburb(sc, t=0.0, seed=0):
-    sc.box((0, -0.5, 10), (40, 0.5, 40), '#4f9e3a', GRASS, round_=0.0)
-    sc.box((0, 0.005, 0.0), (40, 0.02, 1.6), '#3c3d42', SMOOTH, round_=0.0)
-    for x in np.arange(-20, 20, 3.0):
-        sc.box((x, 0.03, 0.0), (0.7, 0.003, 0.07), '#f2f2f2', SMOOTH, round_=0.0)
+    """Simple blocky Roblox-style town (the user's reference): flat dark-green grass, light grey road and paths,
+    small brightly painted houses with white roofs and white-framed windows, round dark-green trees,
+    and brown blocky cliffs around the edge of the town."""
+    G = '#24661f'
+    island(sc, G)
+    sc.box((0, 0.005, 0.0), (IX, 0.02, 1.6), '#b9bcc0', SMOOTH, round_=0.0)          # light grey road
+    for x in np.arange(-IX + 1, IX, 3.0):
+        sc.box((x, 0.03, 0.0), (0.7, 0.003, 0.06), '#f4f4f4', SMOOTH, round_=0.0)
     for zc in (-1.9, 1.9):
-        sc.box((0, 0.06, zc), (40, 0.06, 0.3), '#b9b9b4', SMOOTH, round_=0.01)
-    walls = ['#e8e1d3', '#c9d6df', '#efd9b4', '#d8c3c3', '#cfe3c8']
-    roofs = ['#6b3a2a', '#3d4a5c', '#5a4a3a', '#7a2e2e']
+        sc.box((0, 0.06, zc), (IX, 0.06, 0.3), '#dcdcd8', SMOOTH, round_=0.01)        # pale sidewalks
+    walls = ['#e2786a', '#f2df4f', '#9fd0ef', '#f2832b', '#a99be6', '#c43c3c', '#cf8f86']
     rng = np.random.default_rng(seed)
     for i, x in enumerate(np.arange(-15, 16, 5.2)):
-        w, h, z = 1.8, 1.5 + rng.uniform(0, 0.5), 7.0 + rng.uniform(-0.3, 0.6)
-        sc.box((x, h, z), (w, h, 1.6), walls[(i + seed) % 5], SMOOTH, round_=0.02)
-        sc.box((x, 2 * h + 0.55, z), (w * 0.78, w * 0.78, 1.75), roofs[(i + seed) % 4], SMOOTH, round_=0.03, R=rotm(0, 0, math.pi / 4))
-        for wx in (-1.0, 1.0):
-            for wy in (0.9, 2.2):
-                if wy > 2 * h - 0.3:
+        w, h, z = 1.6, 1.2 + rng.uniform(0, 0.4), 7.0 + rng.uniform(-0.4, 0.8)
+        col = walls[(i + seed) % len(walls)]
+        sc.box((x, h, z), (w, h, 1.5), col, SMOOTH, round_=0.01)
+        sc.box((x, 2 * h + 0.5, z), (w * 0.8, w * 0.8, 1.65), '#ececec', SMOOTH, round_=0.02, R=rotm(0, 0, math.pi / 4))  # white roof
+        sc.box((x, 2 * h + 0.02, z - 1.5), (w + 0.12, 0.05, 0.12), '#ececec', SMOOTH, round_=0.01)
+        for wx in (-0.95, 0.95):
+            for wy in (0.85, 2.0):
+                if wy > 2 * h - 0.35:
                     continue
-                sc.box((x + wx, wy, z - 1.6), (0.35, 0.3, 0.03), '#9fc6dd', PLASTIC, round_=0.01)
-        sc.box((x, 0.6, z - 1.6), (0.32, 0.6, 0.04), '#6e4a2f', SMOOTH, round_=0.01)
-        # fence + bush
-        sc.box((x + 2.6, 0.35, 3.2), (0.6, 0.35, 0.5), '#3e8a35', GRASS, round_=0.25)
-    for x, z in ((-6.5, 3.6), (7.5, 4.0), (-1.0, 12)):
-        sc.box((x, 0.9, z), (0.15, 0.9, 0.15), '#6b4a2b', SMOOTH, round_=0.03)
-        sc.box((x, 2.2, z), (0.9, 0.7, 0.9), '#3f8f3a', GRASS, round_=0.35)
+                sc.box((wx + x, wy, z - 1.5), (0.33, 0.28, 0.03), '#ffffff', SMOOTH, round_=0.01)        # white frame
+                sc.box((wx + x, wy, z - 1.53), (0.25, 0.2, 0.01), '#8fc3e6', PLASTIC, round_=0.005)
+        sc.box((x, 0.55, z - 1.51), (0.3, 0.55, 0.04), '#ffffff', SMOOTH, round_=0.01)                # door
+        sc.box((x, 0.5, z - 1.55), (0.22, 0.47, 0.02), '#7a4a2b', SMOOTH, round_=0.01)
+        sc.box((x, 0.08, z - 1.85), (0.45, 0.08, 0.3), '#d0d0d0', SMOOTH, round_=0.01)                 # step
+        sc.box((x, 0.012, (z - 2.15 + 2.2) / 2), (0.32, 0.01, (z - 2.15 - 2.2) / 2), '#cfcfcf', SMOOTH, round_=0.0)  # path
+        if i % 2:
+            for fx in np.arange(x + 1.9, x + 3.3, 0.35):                                               # dark fence
+                sc.box((fx, 0.3, 3.4), (0.04, 0.3, 0.04), '#3a3a3a', SMOOTH, round_=0.01)
+            sc.box((x + 2.6, 0.45, 3.4), (0.75, 0.03, 0.03), '#3a3a3a', SMOOTH, round_=0.01)
+    for i, x in enumerate(np.arange(-12.4, 13, 5.2)):                                                   # back row
+        w, h, z = 1.4, 1.0 + rng.uniform(0, 0.4), 13.5 + rng.uniform(-0.5, 1.0)
+        sc.box((x, h, z), (w, h, 1.3), walls[(i + seed + 3) % len(walls)], SMOOTH, round_=0.01)
+        sc.box((x, 2 * h + 0.45, z), (w * 0.8, w * 0.8, 1.45), '#ececec', SMOOTH, round_=0.02, R=rotm(0, 0, math.pi / 4))
+        for wx in (-0.8, 0.8):
+            sc.box((x + wx, 0.9, z - 1.31), (0.28, 0.24, 0.02), '#ffffff', SMOOTH, round_=0.01)
+        sc.box((x, 0.012, z - 2.6), (0.28, 0.01, 1.3), '#cfcfcf', SMOOTH, round_=0.0)
+    sc.box((0, 0.01, 10.6), (IX - 1.5, 0.012, 0.7), '#cfcfcf', SMOOTH, round_=0.0)                     # back lane
+    for x, z in ((-6.5, 3.8), (7.5, 4.2), (-1.0, 11), (4.0, 10.5), (-10, 9.5), (11, 10), (-14, 4), (14.5, 5), (-4, 17), (9, 17)):                # round trees
+        sc.box((x, 0.8, z), (0.12, 0.8, 0.12), '#5a3a22', SMOOTH, round_=0.03)
+        sc.sph((x, 1.9, z), 0.75, '#285a26', SMOOTH)
+        sc.sph((x + 0.35, 1.55, z - 0.2), 0.5, '#2f6a2c', SMOOTH)
+        sc.sph((x - 0.4, 1.6, z + 0.1), 0.5, '#2a602a', SMOOTH)
     for x, z in ((-2.6, -2.5), (2.8, -2.6)):
         sc.cap((x, 0, z), (x, 2.4, z), 0.05, '#4a4a50', mat=PLASTIC)
-        sc.box((x, 2.45, z), (0.12, 0.08, 0.12), '#fff3c4', EMIT if False else SMOOTH, round_=0.03)
+        sc.box((x, 2.45, z), (0.12, 0.08, 0.12), '#fff3c4', SMOOTH, round_=0.03)
 
 
 def stage(sc, z=1.2):

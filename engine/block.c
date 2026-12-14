@@ -119,7 +119,7 @@ static float softshadow(v3 ro, v3 rd) {
     return clampf(res, 0, 1);
 }
 
-static v3 SKYTOP, SKYHOR; static float FOG = 0.008f;
+static v3 SKYTOP, SKYHOR; static float FOG = 0.002f;
 static float vnoise(float x, float y) {
     float ix = floorf(x), iy = floorf(y), fx = x - ix, fy = y - iy;
     fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);

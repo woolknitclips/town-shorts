@@ -147,6 +147,16 @@ def swoop(c0, c1, g0, g1, t, dur, fov=50, shake=0.008):
     return tuple(c + j), tuple(g + j * 0.5), fov
 
 
+def zoom_in(t, dur, end_c, end_g, start_c=(-7, 40, -28), start_g=(0, -1, 6), fov=50, hold=0.12):
+    """Far-away establishing shot: starts high above the whole island town and zooms down onto the characters.
+    Holds the wide view for `hold` of the shot, then eases in (fast in the middle, gentle landing)."""
+    k = max(0.0, (t / max(dur, 0.1) - hold) / (1 - hold))
+    k = 1 - (1 - min(1, k)) ** 3
+    c = np.array(start_c, float) * (1 - k) + np.array(end_c, float) * k
+    g = np.array(start_g, float) * (1 - k) + np.array(end_g, float) * k
+    return tuple(c), tuple(g), fov
+
+
 def suburb_l(sc, t, seed, cars=True):
     suburb(sc, t, seed)
     town_life(sc, t, seed, cars=cars)
@@ -227,7 +237,7 @@ def build_shot(i, part, dur):
         # ---- 0: in this town, everybody's hair changes color with their mood
         if i == 0 and part == 0:
             suburb_l(sc, t, 0); crowd(sc, t, 1, n=30, xr=(-8, 8), pets=0.6, far=6)
-            return (sc,) + swoop((-3, 8.0, -13), (1.0, 3.2, -8.5), (0, 1.0, 2.0), (0, 1.0, 0.5), t, dur, 50)
+            return (sc,) + zoom_in(t, dur, (0.6, 2.1, -6.8), (0, 1.3, -1.9))
         if i == 0 and part == 1:
             suburb_l(sc, t, 0); crowd(sc, t, 2, n=18, xr=(-5, 5), pets=0.8, near=1.0)
             k = int(t * 5)
