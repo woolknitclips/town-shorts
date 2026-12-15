@@ -2,13 +2,21 @@
 
 Series format: "In this town, every(body/pet/…) ___. Except mine/me." A wacky but logical story with a twist ending,
 told fast (a cut about every 1–1.5 s), about 20–30 s long, vertical 1080x1920, 30 fps.
-Style: MIXED BLOCK + VOXEL (the user's choice, Dec 2026): people have the classic simple block-avatar shape (wide torso,
-one-block arms and legs, cube head, chunky hair, simple face with two tall eyes and a simple mouth) drawn with clean voxel
-shading (darker edges, lit top edges, pixel-painted hair). Animals and props use the voxel kit (pixel-painted blocks with
-fur/feather/spot patterns, one exaggerated feature, expressive pixel faces, not chibi). The town matches: a wide tree-lined
-boulevard with a planted median, curbs, crosswalks and black lamp posts, and small suburban houses with porches, shutters,
-chimneys and picket fences. `engine/voxcast.py` draws the cast; `r15.avatar()` uses it (`r15.STYLE = 'voxel'`) and
-`blocks.dog/cat/fishbowl` use the voxel pets. `blocks.suburb()` draws the town. Never switch back to older looks.
+Style: ROBLOX-STYLE, RENDERED IN BLENDER (the user's choice, Dec 15 2026: "almost replicate the reference videos design
+wise ... make the characters from roblox ... use blender for the animals"). The reference is a Roblox story short, so
+everything should look like a Roblox game captured in-engine:
+- People: original characters in the classic blocky-avatar style (`rbxcast.person`): rounded smooth-plastic parts
+  (torso 2x2x1, arms and legs 1x2x1 studs), a rounded head with a simple painted face (two black oval eyes with a
+  highlight, a curved line mouth, brows that carry the mood; open mouth when talking), chunky smooth hair and hats as
+  accessories, bright plastic colours. No real Roblox assets, logos, the Roblox name on screen, or known Roblox characters.
+- Animals: smooth subdivision meshes modelled in Blender (`rbxcast.quad/dog/cat/pig/cow/bunny/raccoon/bird/duck`),
+  cute "pet game" proportions, animated head/ears/legs/tail/mouth/blinks.
+- Look: Blender Workbench render (`bscene.py`): clean plastic shading, soft sun shadows, cavity edges, bright Roblox
+  palette (grass lifted to bright green), a deep-blue cartoon sky with puffy clouds, slight bloom.
+- Town: the same floating-island suburb (`blocks.suburb()` etc.) drawn through the Blender backend.
+`bscene.render_scene` replaces the old raymarcher; `import bscene, rbxcast` BEFORE `from blocks import *` (rbxcast swaps
+the cast functions in voxcast/blocks/r15 so crowd(), noob(), dog()... all draw in the new style). Never switch back to
+the voxel/pixel look or the old renderer.
 LIP-SYNC (user request): talking characters' mouths follow the real narration voice. In shot builders use `speak(t)`
 (from the template's `lipsync()` + `shot_off()`) as `talk=` for whoever is talking in that shot; never `tk(t)` flapping
 for speech (tk is only for laughing).
@@ -74,6 +82,21 @@ Design (on top of the LOTS OF LIFE rules):
   other noise bursts. Music swell at the payoff stays gentle (x1.25). Build the SFX on their own track and cap its peak at
   30% of the loudest narration peak, as `post6.py`'s `audio()` does — copy that function and only change the event times.
 
+## GEN Z / BRAIN-ROT ENERGY (user request, Dec 15 2026: "more approachable by gen z trends, such as brain rot or
+popular trends from the past months")
+On top of COMEDY WRITING (still dry, still funny, still not childish or dark):
+- Before writing, run ONE quick web search for this month's TikTok / Gen Z trends and slang and pick 1–2 that fit the
+  premise. Use slang the way a narrator who is very online would: naturally, not every line.
+- Good fits (Dec 2026): aura / +1000 aura / aura farming, "locked in", "chat" (narrator talks to chat), W / L, NPC,
+  side quest, main character, delulu, "it's giving", "huss" focus energy, "odd-shaped and thriving", "a random day in".
+  Use the rule itself as a stat the town tracks (aura points, W/L counts, a leaderboard).
+- Brain-rot texture: absurd escalation delivered deadpan, meme-sticker punctuation ("+1000 AURA", "L", "W",
+  "LOCKED IN", "NPC"), quick reaction cut-ins (a character's shocked close-up), an occasional "chat, ..." aside.
+  Optionally one ORIGINAL absurd creature (e.g. an animal with one ridiculous trait) built in Blender.
+- Never: copyrighted meme characters (Skibidi Toilet, the named "Italian brainrot" characters, game/show characters),
+  real people or streamers, real song audio, brands, or slang that is sexual, drug-related, body-shaming or mean.
+- The HOOK title, YouTube title and TikTok caption use the same voice (e.g. "this town runs on AURA").
+
 ## STREET LAYOUT (blocks.py constants — use them, never old hard-coded z values)
 - `FRONT_Z = -1.9`: front sidewalk (camera side) — main characters stand here at y = 0.12.
 - Road from z -1.38 to 3.38 with a planted median at `ROAD_C = 1.0`; cars/buses drive in `LANES = (-0.3, 2.3)`.
@@ -103,7 +126,10 @@ Design (on top of the LOTS OF LIFE rules):
 - Indoor or stage scenes get an audience with mixed reactions, plus confetti or props on big moments.
 
 ## Files
-- `block.c` — the raymarching renderer (compile: `gcc -O3 -march=native -ffast-math -fopenmp block.c -o block -lm`).
+- `bscene.py` — THE RENDERER (Blender Workbench via `pip install --break-system-packages bpy`; the cp313 wheel works
+  headless on CPU, ~2–4 s per 576x1024 frame). Same contract as the old `render_scene`.
+- `rbxcast.py` — THE CAST (Roblox-style people + Blender-modelled animals; see Style above).
+- `block.c` — the old raymarcher (no longer used for episodes; `ep7.py` and older need it).
 - `yarn3d.py` — Scene builder + `render_scene()` (set `yarn3d.RENDERER='block'`, `yarn3d.BLOOM=True`).
 - `voxcast.py` — THE CAST. `person()` (hair styles messy/swoop/long/bun/buzz/spiky/curly; hats cap/beanie/tophat/chef/mail;
   props phone/coin/sandwich/mic/balloon; moods smile/sad/shock/smug/angry), ready-made townspeople in `CAST` (narrator, mia,
@@ -115,12 +141,12 @@ Design (on top of the LOTS OF LIFE rules):
 - `r15.py` — `avatar()` (now draws the voxel person), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
 - `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
-- `ep6.py` — the TEMPLATE for new episodes (mixed style, new street layout, lip-sync, voxel props: bus, bank, newsroom,
-  farm, town hall, job board, signs). It holds a SAMPLE story (Peanut the pig, not posted) — never reuse its premise or
-  lines; copy the file and replace LINES, SPLIT, the cast dicts, shot builders and STICKERS.
-  `python3 ep6.py stills 300` makes a contact sheet; `SPP=1 python3 ep6.py render` renders. Older ep3/ep4/ep5 files use
-  the old street and look — do not copy them.
-- `post6.py` — engagement pass (hook title, zoom punches, shake, flash, small quiet SFX). Copy it for each episode and
+- `ep8.py` — the TEMPLATE for new episodes (Roblox style via bscene + rbxcast; holds a 6-line DEMO of the
+  "Wave for Ollie" story in the Gen Z voice — never reuse its premise or lines). Copy it, replace LINES, SPLIT, cast
+  dicts, shot builders and STICKERS. Its helpers (bakery, bedroom, truck, scooter, mirror, wave_crowd, aura_pop,
+  house_lights, night TINT, window_frame...) can be reused. `python3 ep8.py stills 270` makes a contact sheet;
+  `python3 ep8.py render` renders (EGL warnings in the log are harmless). `ep6.py`/`ep7.py` are older-style references.
+- `post8.py` (copy of `post6.py`'s quiet-SFX audio) — engagement pass (hook title, zoom punches, shake, flash, small quiet SFX). Copy it for each episode and
   update its events and HOOK (never boom/sting/loud cheer).
 
 ## Voice
@@ -133,11 +159,12 @@ Measure each line with a low threshold (0.004) so shot lengths fit the whole lin
 VoiceStudio is no longer used.
 
 ## Steps per episode
-1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 16–22 short lines, following COMEDY WRITING.
-   Do the SETUP/JOKE check before generating the voice.
+0. Setup: `pip install --break-system-packages bpy cairocffi opencv-python-headless numpy kokoro-onnx soundfile`.
+1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 16–22 short lines, following COMEDY WRITING
+   and GEN Z / BRAIN-ROT ENERGY (one quick trend search first). Do the SETUP/JOKE check before generating the voice.
 2. Generate the voice lines with `engine/voice.py` into `EPDIR/vo2/p{i}.wav`.
-3. Copy `ep6.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
-4. Render (`SPP=1`, 576x1024 upscaled), then your copy of `post6.py` (update its events to the new lines).
+3. Copy `ep8.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
+4. Render (`python3 epN.py render`, Blender, ~60–90 min for 50 s), then your copy of `post8.py` (update its events).
 5. Save to `episodes/NNN Title.mp4`, append to `episodes/log.md`.
 6. Publish: put the mp4 at a public URL (GitHub repo), then Windsor.ai:
    - YouTube via the Blotato MCP connector (Windsor's YouTube upload hit a daily limit — do not use Windsor):
