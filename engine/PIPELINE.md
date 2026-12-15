@@ -40,6 +40,34 @@ Story structure (aim 35–55 s, 14–19 short lines — the old-man voice is slo
 6. PAYOFF: the plan works and the struggling character gets one sincere beat (surprise -> happy), but the LAST line is
    always a joke (a twist, a callback or a dry button), never a moral or "and everyone was happy".
 
+## STORY MOODS — every episode must feel different (user request, Dec 15 2026: "make sure the stories are
+interesting and differ heavily from one another, create scary, exciting, warming and funny scenarios")
+Each episode has ONE main mood. Pick a mood that is DIFFERENT from the previous episode's, and make sure the last
+4 episodes in `episodes/log.md` cover all four moods (each log row starts its premise with the mood in brackets,
+e.g. "[spooky] In this town ..."). Also vary the story SHAPE: never reuse the last episode's structure, main
+location, type of hero or type of ending. Every mood still keeps the rule hook ("In this town, every time ___, ___."),
+the old-man narrator, a few dry jokes and a last line that lands (a twist, a callback or a dry button).
+- SPOOKY (scary, but fine for kids and teens — think campfire story / "Goosebumps", never horror): a rule with an eerie
+  side (shadows that wander off at midnight, a fog that hides whatever you forget, a house that rearranges itself).
+  Build suspense: night tint, fog, flickering lamps, empty streets, something glimpsed in the background, slow push-ins,
+  worried faces, whispered chat bubbles ("did you hear that?"). Stakes are mystery and nerves, not harm. The scare
+  resolves into a reveal or twist (the "monster" is lonely, lost, or was the narrator's cat). NEVER: gore, blood,
+  death, injury, kidnapping, weapons, demons/occult, jump-scare noise blasts, or anything traumatising.
+  Music: the template beat in a minor key, slower and sparser (drop the claps, keep a low 808 pulse).
+- EXCITING (action / adventure): a race against the clock, a chase, a rescue, a big competition, a storm rolling in,
+  a runaway parade float. The rule creates the danger AND the way out. Fast cuts (~1–1.3 s), swooping cameras, a
+  countdown sticker ("00:10"), crowds cheering, a near-miss, a last-second win. No real violence or crime.
+  Music: the beat at full energy, busier hats.
+- WARMING (heartfelt): someone small or overlooked, a kind plan, one genuinely touching beat (a reunion, a thank-you,
+  a lost pet found, a grandparent's wish). Earn it with specific details, keep the narrator dry so it never gets
+  sappy, and still end on a gentle joke. Music: softer (fewer drums, warm keys), swelling gently at the payoff.
+- FUNNY (pure comedy): maximum absurd escalation, rivalries, bureaucracy, loopholes and a big twist. Laugh density as in
+  COMEDY WRITING. Music: the normal beat.
+The structure under STORYTELLING + DESIGN (smug winner vs. kind struggler, clever plan) is the WARMING/FUNNY default;
+SPOOKY and EXCITING episodes may use other shapes (a mystery that gets solved, a countdown, a quest, a chase, an
+underdog competition) as long as the rule drives the plot. "NOT DARK" in COMEDY WRITING still applies, except that
+SPOOKY episodes may use the kid-safe eerie atmosphere described above.
+
 ## BIG, VARIED PREMISES (user request, Dec 15 2026: "very broad and vast ideas for the situations in the towns")
 Every episode needs a premise that feels HUGE and different from the last ones:
 - Pick the rule from a DIFFERENT category than the last 3 episodes in `episodes/log.md`. Categories (the examples are
@@ -74,7 +102,8 @@ Write it like a sharp sitcom cold open or a deadpan YouTube narrator, for teens 
 - NOT CHILDISH: no baby words (silly, yummy, super-duper, oopsie), no "yay!", no exclamation-mark spam, no explaining the joke
   after it lands, no toilet humor, no cartoonish names (Mr. Silly). Characters talk like real people. The narrator is
   smart and a little dry, not a kids' show host. Bubbles and stickers follow the same tone ("noted.", "not again", "x7").
-- NOT DARK: no death, injury, illness, crime, cruelty, bullying, scary or gross content, and no punching down. The butt of the
+- NOT DARK: no death, injury, illness, crime, cruelty, bullying, gross content or real horror (kid-safe eerie suspense is
+  allowed in SPOOKY episodes, see STORY MOODS), and no punching down. The butt of the
   joke is the rule, the bureaucracy or the overconfident character, and the teasing stays light.
 - EXAMPLES (tone only — never reuse these lines or premises):
   childish: "Everyone was super happy and Peanut got a yummy treat!"  ->  funny: "Peanut now has a badge, a salary and a lawyer."
@@ -162,7 +191,10 @@ On top of COMEDY WRITING (still dry, still funny, still not childish or dark):
 - `r15.py` — `avatar()` (now draws the voxel person), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
 - `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
-- `ep8.py` — the TEMPLATE for new episodes (Roblox style via bscene + rbxcast; holds a 6-line DEMO of the
+- `ep8.py` — the TEMPLATE for new episodes. ALWAYS copy `ep8.py` (and `post8.py`), never a later episode file:
+  `ep9.py`/`post9.py` (episode 005) were built from the older template (af_heart voice, older cast and music) and are
+  kept only as references for their props (bus, bus interior, mall, museum, diner, big phone, battery sticker).
+  `ep8.py` (Roblox style via bscene + rbxcast; holds a 6-line DEMO of the
   "Wave for Ollie" story in the Gen Z voice — never reuse its premise or lines). Copy it, replace LINES, SPLIT, cast
   dicts, shot builders and STICKERS. Its helpers (bakery, bedroom, truck, scooter, mirror, wave_crowd, aura_pop,
   house_lights, night TINT, window_frame...) can be reused. `python3 ep8.py stills 270` makes a contact sheet;
@@ -186,8 +218,8 @@ VoiceStudio is no longer used.
 
 ## Steps per episode
 0. Setup: `pip install --break-system-packages bpy cairocffi opencv-python-headless numpy kokoro-onnx soundfile`.
-1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 14–19 short lines, following BIG, VARIED
-   PREMISES, COMEDY WRITING
+1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 14–19 short lines, following STORY MOODS
+   (a different mood from the last episode), BIG, VARIED PREMISES, COMEDY WRITING
    and GEN Z / BRAIN-ROT ENERGY (one quick trend search first). Do the SETUP/JOKE check before generating the voice.
 2. Generate the voice lines with `engine/voice.py` into `EPDIR/vo2/p{i}.wav`.
 3. Copy `ep8.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
