@@ -11,6 +11,12 @@ import numpy as np
 from yarn3d import Scene, rotm, PIXEL
 
 INK = '#1b1820'
+T = 0.0            # animation clock: episodes set voxcast.T = shot time each frame (drives idle motion)
+
+
+def _ph(pos):
+    return (pos[0] * 1.73 + pos[2] * 2.41 + pos[1] * 0.7) % (2 * math.pi)
+
 WHITE_EYE = '#f2efe6'
 
 
@@ -175,7 +181,14 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3
     and legs, cube head, chunky hair, simple face) drawn with clean voxel shading (dark edges, lit top edges).
     ~2.5*s tall. talk = continuous mouth opening 0..1 (use the episode's lip-sync helper)."""
     u = 0.23
-    sc.push((pos[0], pos[1] + jump * s, pos[2]), rotm(yaw, 0, 0), s)
+    ph0 = _ph(pos)
+    idle = 0.35 if (swing > 0.3 or sit) else 1.0
+    tg = max(0.0, min(1.0, talk))
+    breath = math.sin(T * 2.3 + ph0)
+    if (T * 0.85 + ph0 * 0.53) % 3.6 < 0.14 and mood != 'shock':                        # blink
+        lid = 1.0
+    bounce = 0.05 * abs(math.sin(walk)) * swing
+    sc.push((pos[0], pos[1] + jump * s + bounce * s, pos[2]), rotm(yaw, 0, 0), s)
     A = {}
     for side, ph in ((-1, 0.0), (1, math.pi)):                                          # legs (hip pivot)
         a = math.sin(walk + ph) * 0.6 * swing + (1.45 if sit else 0) + (0.3 * jump if jump else 0) * (1 if side < 0 else -0.6)
@@ -185,12 +198,25 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3
         sc.pop()
     top = jacket or shirt
     tp = 'stripe' if (stripes and not jacket) else 'clean'
+    # upper body sways / shifts weight / breathes / leans while walking, pivoting at the hips
+    sway_roll = 0.045 * math.sin(T * 1.05 + ph0 * 1.3) * idle
+    sway_yaw = 0.09 * math.sin(T * 0.6 + ph0) * idle + 0.12 * tg * math.sin(T * 2.1 + ph0)
+    lean = 0.012 * breath * idle + 0.08 * swing + 0.05 * tg
+    sc.push((0, 4 * u + 0.012 * breath * idle, 0), rotm(sway_yaw, lean, sway_roll), 1.0)
+    sc.push((0, -4 * u, 0), None, 1.0)
     sc.vox((0, 6 * u, 0), (4 * u, 4 * u, 2 * u), top, tp, accent=stripes)               # torso
     if jacket:
         sc.vox((0, 6 * u, -u - 0.006), (1.5 * u, 3.9 * u, 0.012), shirt, 'stripe' if stripes else 'clean', accent=stripes)
     a2 = arm if arm2 is None else arm2
     for side, a, ph in ((-1, arm, math.pi), (1, a2, 0.0)):                              # arms (shoulder pivot)
-        pitch = hold * 1.5 + math.sin(walk + ph) * 0.6 * swing + (0.4 if sit else 0)
+        pitch = hold * 1.5 + math.sin(walk + ph) * 0.8 * swing + (0.4 if sit else 0)
+        pitch += 0.07 * math.sin(T * 1.3 + ph0 + side) * idle                            # idle drift
+        a = a + 0.04 * (1 + breath) * idle
+        if side == 1 and tg > 0.05 and hold < 0.3:                                      # talking gestures
+            pitch += 0.75 * tg * (0.55 + 0.45 * math.sin(T * 4.3 + ph0))
+            a = a + 0.25 * tg
+        elif side == -1 and tg > 0.05 and hold < 0.3:
+            pitch += 0.25 * tg * (0.5 + 0.5 * math.sin(T * 3.1 + ph0 + 1.0))
         sc.push((side * 3 * u, 7.6 * u, 0), rotm(0, pitch, -side * (a + 0.03)), 1.0)
         sleeve = 2.0 * u if (jacket or stripes) else 1.6 * u
         sc.vox((0, -sleeve / 2 + 0.4 * u, 0), (1.96 * u, sleeve, 1.96 * u), top, tp, accent=stripes)
@@ -201,8 +227,10 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3
             sc.push((0, -0.42, 0), None, 1.0); _prop(sc, prop); sc.pop()
         sc.pop()
     hy, H = 8 * u + 0.31, 0.29
-    nod = 0.07 * max(0.0, min(1.0, talk)) - 0.03
-    sc.push((0, 8 * u, 0), rotm(0, nod, 0), 1.0)
+    nod = 0.1 * tg * (0.6 + 0.4 * math.sin(T * 6.0 + ph0)) - 0.03 + 0.03 * math.sin(T * 0.8 + ph0) * idle
+    turn = 0.22 * math.sin(T * 0.45 + ph0 * 2.1) * idle + 0.18 * look[0]
+    tilt = 0.07 * math.sin(T * 0.75 + ph0 * 1.7) * idle + 0.05 * tg * math.sin(T * 2.7 + ph0)
+    sc.push((0, 8 * u, 0), rotm(turn, nod, tilt), 1.0)
     hy0 = hy - 8 * u
     sc.vox((0, hy0, 0), (2 * H, 2 * H, 2 * H), skin, 'clean')                           # head (cube)
     _face2(sc, hy0, -H, mood, talk, look, lid, brow=hair_col if hair_col not in ('#e8e6e3', '#e9e7e3') else '#8a8a8a')
@@ -212,6 +240,7 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3
     sc.pop()
     A['head'] = sc._w((0, hy, 0))
     A['top'] = sc._w((0, hy + 0.62, 0))
+    sc.pop(); sc.pop()                                                                   # upper-body sway
     sc.pop()
     return A
 
@@ -258,6 +287,9 @@ def dog(sc, pos, s=1.0, yaw=0.0, fur='#c98a4b', belly='#f0d7b2', ear='#7c4f28', 
     wag = math.sin(t * 16) * 0.5
     sc.vchain([(0, 0.52, 0.33), (0.05 * math.sin(wag), 0.68, 0.45), (0.14 * math.sin(wag), 0.84, 0.5)],
               0.08, 0.05, fur, 'fur')                                                  # Tail
+    _hp = _ph(pos)
+    sc.push((0, 0.62, -0.2), rotm(0.18 * math.sin(T * 0.7 + _hp), 0.06 * math.sin(T * 1.9 + _hp), 0.05 * math.sin(T * 1.1 + _hp)), 1.0)
+    sc.push((0, -0.62, 0.2), None, 1.0)
     sc.vox((0, 0.76, -0.3), (0.36, 0.32, 0.32), fur, 'fur')                           # Head
     sc.vox((0, 0.68, -0.52), (0.2, 0.15, 0.16), belly, 'fur')                         # Snout
     sc.vox((0, 0.73, -0.605), (0.09, 0.06, 0.03), INK, 'plain')                       # Nose
@@ -269,6 +301,7 @@ def dog(sc, pos, s=1.0, yaw=0.0, fur='#c98a4b', belly='#f0d7b2', ear='#7c4f28', 
         sc.vox((0, 0.58, -0.565), (0.07, 0.03, 0.02), '#e86a7a')
     elif mood == 'smile':
         sc.vox((0, 0.59, -0.555), (0.1, 0.06, 0.02), '#e86a7a')                      # tongue out
+    sc.pop(); sc.pop()
     sc.pop()
     return dict(head=sc._w((0, 0.76 * s, -0.3 * s)))
 
@@ -283,6 +316,9 @@ def cat(sc, pos, s=1.0, yaw=0.0, fur='#f0a050', stripes='#c0682a', belly='#fbeed
     sw = math.sin(t * 3) * 0.12
     sc.vchain([(0, 0.44, 0.28), (0.02, 0.62, 0.42), (0.12 + sw, 0.86, 0.44), (0.05 + sw, 1.04, 0.36),
                (-0.06 + sw, 1.1, 0.3)], 0.08, 0.05, fur, 'band', accent=stripes)         # Tail (exaggerated)
+    _hp = _ph(pos)
+    sc.push((0, 0.55, -0.15), rotm(0.22 * math.sin(T * 0.55 + _hp), 0.05 * math.sin(T * 1.9 + _hp), 0.05 * math.sin(T * 1.1 + _hp)), 1.0)
+    sc.push((0, -0.55, 0.15), None, 1.0)
     sc.vox((0, 0.66, -0.24), (0.32, 0.28, 0.28), fur, 'stripe', accent=stripes)       # Head
     sc.vox((0, 0.6, -0.39), (0.14, 0.09, 0.05), belly, 'fur')                         # Muzzle
     sc.vox((0, 0.63, -0.42), (0.05, 0.035, 0.02), '#f08aa0')                          # Nose
@@ -297,6 +333,7 @@ def cat(sc, pos, s=1.0, yaw=0.0, fur='#f0a050', stripes='#c0682a', belly='#fbeed
         sc.vox((0, 0.565, -0.395), (0.08, 0.02 + 0.04 * talk, 0.02), '#4a1820')
     elif mood == 'smug':
         sc.vox((0.01, 0.57, -0.395), (0.08, 0.02, 0.02), '#4a1820', R=rotm(0, 0, 0.2))
+    sc.pop(); sc.pop()
     sc.pop()
     return dict(head=sc._w((0, 0.66 * s, -0.24 * s)))
 
@@ -339,12 +376,16 @@ def bird(sc, pos, s=1.0, yaw=0.0, body='#7d8fa8', wing='#5b6b85', chest='#c9a0b8
         sc.vox((sgn * 0.02, -0.04, 0.03), (0.04, 0.16, 0.3), wing, 'feather')
         sc.vox((sgn * 0.02, -0.08, 0.2), (0.035, 0.08, 0.14), wing, 'feather')
         sc.pop()
+    _hp = _ph(pos)
+    sc.push((0, 0.33, -0.05), rotm(0.35 * math.sin(T * 2.6 + _hp), 0.2 * math.sin(T * 1.9 + _hp), 0.05 * math.sin(T * 1.1 + _hp)), 1.0)
+    sc.push((0, -0.33, 0.05), None, 1.0)
     sc.vox((0, 0.4, -0.08), (0.16, 0.16, 0.16), body, 'feather')                      # Head
     sc.vchain([(0, 0.39, -0.16), (0, 0.38, -0.24)], 0.06, 0.03, beak, 'plain')       # Beak
     if talk > 0.05:
         sc.vox((0, 0.36, -0.2), (0.04, 0.03 * talk, 0.06), '#4a1820')
     for sgn in (-1, 1):
         _eye(sc, sgn * 0.083, 0.42, -0.1, w=0.045, look=look)
+    sc.pop(); sc.pop()
     sc.pop()
 
 
@@ -371,6 +412,9 @@ def pig(sc, pos, s=1.0, yaw=0.0, skin='#f4a6b4', talk=0.0, look=(0, 0), t=0.0, m
     _paw_legs(sc, (-0.14, 0.14), (-0.22, 0.22), 0.2, 0.12, skin, paw='#7a4a3a')
     sc.vox((0, 0.38, 0.02), (0.44, 0.36, 0.66), skin, 'spots' if mud else 'plain', accent='#9a6a4a')
     sc.vchain([(0, 0.46, 0.35), (0.06, 0.52, 0.42), (0.02, 0.58, 0.44), (-0.04, 0.54, 0.42)], 0.05, 0.035, skin)
+    _hp = _ph(pos)
+    sc.push((0, 0.45, -0.25), rotm(0.14 * math.sin(T * 0.8 + _hp), 0.07 * math.sin(T * 1.9 + _hp), 0.05 * math.sin(T * 1.1 + _hp)), 1.0)
+    sc.push((0, -0.45, 0.25), None, 1.0)
     sc.vox((0, 0.5, -0.36), (0.38, 0.34, 0.24), skin, 'plain')                        # Head
     sc.vox((0, 0.46, -0.51), (0.2, 0.15, 0.08), '#ef8a9e', 'plain')                   # Snout (big)
     for sgn in (-1, 1):
@@ -389,6 +433,7 @@ def pig(sc, pos, s=1.0, yaw=0.0, skin='#f4a6b4', talk=0.0, look=(0, 0), t=0.0, m
         sc.vox((0, 0.38, -0.49), (0.08, 0.025, 0.02), '#8a3a4a')
         for sgn in (-1, 1):
             sc.vox((sgn * 0.05, 0.365, -0.49), (0.025, 0.025, 0.02), '#8a3a4a')
+    sc.pop(); sc.pop()
     sc.pop()
 
 
@@ -400,6 +445,9 @@ def cow(sc, pos, s=1.0, yaw=0.0, hide='#f4f1ea', spots='#1e1c20', talk=0.0, look
     sc.vox((0, 0.4, 0.2), (0.18, 0.1, 0.18), '#f4a6b4', 'plain')                      # Udder
     sc.vchain([(0, 0.8, 0.48), (0, 0.6, 0.54), (0, 0.42, 0.56)], 0.04, 0.03, hide)   # Tail
     sc.vox((0, 0.42, 0.56), (0.08, 0.1, 0.08), spots, 'fur')
+    _hp = _ph(pos)
+    sc.push((0, 0.85, -0.35), rotm(0.12 * math.sin(T * 0.5 + _hp), 0.06 * math.sin(T * 1.9 + _hp), 0.05 * math.sin(T * 1.1 + _hp)), 1.0)
+    sc.push((0, -0.85, 0.35), None, 1.0)
     sc.vox((0, 0.9, -0.52), (0.38, 0.38, 0.36), hide, 'spots', accent=spots)           # Head (big)
     sc.vox((0, 0.78, -0.72), (0.32, 0.18, 0.08), '#f0a6b2', 'plain')                  # Muzzle
     for sgn in (-1, 1):
@@ -411,6 +459,7 @@ def cow(sc, pos, s=1.0, yaw=0.0, hide='#f4f1ea', spots='#1e1c20', talk=0.0, look
     if talk > 0.05:
         sc.vox((0, 0.71, -0.765), (0.14, 0.02 + 0.04 * talk, 0.02), '#4a1820')
     sc.vox((0, 0.68, -0.6), (0.06, 0.1, 0.06), '#f2c230', 'metal')                    # Bell
+    sc.pop(); sc.pop()
     sc.pop()
 
 

@@ -303,7 +303,7 @@ def suburb(sc, t=0.0, seed=0, plaza=False):
     _v(sc, (0, 0.12 / 2, BACK_Z), (2 * IX, 0.12, 0.7), '#cdc7bc', 'clean')                              # back sidewalk
     mx = [x for x in np.arange(-IX + 1, IX, 5.2)]
     if plaza:
-        _v(sc, (0, 0.03, (ROAD_Z0 + ROAD_Z1) / 2), (9.0, 0.04, ROAD_Z1 - ROAD_Z0 + 0.3), '#d9cfc0', 'tiles')
+        _v(sc, (0, 0.03, (ROAD_Z0 + ROAD_Z1) / 2), (9.0, 0.04, ROAD_Z1 - ROAD_Z0 + 0.3), '#d2c8b8', 'clean')
         for side in (-1, 1):
             _v(sc, (side * (IX + 4.5) / 2, 0.08, ROAD_C), ((IX - 4.5), 0.16, 0.5), '#c9c9c4', 'clean')     # median curb
             _v(sc, (side * (IX + 4.5) / 2, 0.2, ROAD_C), ((IX - 4.5) - 0.2, 0.1, 0.36), '#4a9a3c', 'fur')

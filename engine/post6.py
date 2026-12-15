@@ -192,26 +192,30 @@ def snore(vol=0.05):
 
 
 def audio():
-    """small, fun SFX only (user request): pops, boings, dings, blips, quiet crowd. No booms."""
-    a = load_wav('ep6/audio.wav')
-    a = np.concatenate([a, np.zeros(int(SR * 0.5), np.float32)])
+    """small, quiet SFX only (user request): soft pops, boings, light dings and blips. No booms, no noise bursts
+    (no whooshes, crowd cheers or snores). The whole SFX layer is capped well below the narration."""
+    base = load_wav('ep6/audio.wav')
+    base = np.concatenate([base, np.zeros(int(SR * 0.5), np.float32)])
+    fx = np.zeros_like(base)
 
     def put(x, t, g=1.0):
-        s = int(t * SR); a[s:s + len(x)] += x[:len(a) - s] * g
-    put(pop(), wt(0, 6))
-    put(pop(1100), wt(1, 4)); put(pop(800), wt(2, 5))
-    put(ding(), wt(4, 3), 0.4)
-    put(soft_boing(0.06), wt(5, 7))
-    put(crickets(1.0), wt(6, 6), 0.7)
-    put(ding(), wt(8, 6) + 0.1, 0.5)
-    put(pop(1300), wt(9, 4))
-    put(blip(), wt(10, 1), 0.5)
-    put(ding(), wt(11, 5), 0.4); put(ding(), wt(12, 6), 0.4)
-    put(cheer(starts[14] - starts[13]), starts[13] + 0.1, 0.12)
-    put(cheer(starts[16] - wt(15, 0)), wt(15, 0) + 0.05, 0.18)
-    put(coin_shower(0.6, 5, 2), wt(15, 4), 0.3)
-    put(soft_boing(0.06), wt(17, 9))
-    put(snore(), wt(17, 9) + 0.3, 1.0)
+        s = int(t * SR); fx[s:s + len(x)] += x[:len(fx) - s] * g
+    put(pop(vol=0.06), wt(0, 6))
+    put(pop(1100, 0.05), wt(1, 4)); put(pop(800, 0.05), wt(2, 5))
+    put(ding(), wt(4, 3), 0.25)
+    put(soft_boing(0.045), wt(5, 7))
+    put(crickets(1.0), wt(6, 6), 0.45)
+    put(ding(), wt(8, 6) + 0.1, 0.3)
+    put(pop(1300, 0.06), wt(9, 4))
+    put(blip(), wt(10, 1), 0.35)
+    put(ding(), wt(11, 5), 0.25); put(ding(), wt(12, 6), 0.25)
+    put(coin_shower(0.6, 5, 2), wt(15, 4), 0.2)
+    put(soft_boing(0.045), wt(17, 9))
+    voice_peak = max(np.abs(load_wav(f'ep6/vo2/p{k}.wav')).max() for k in range(N)) * 1.15
+    cap = 0.3 * voice_peak                    # SFX peaks stay under ~30% of the loudest narration peak
+    if np.abs(fx).max() > cap:
+        fx *= cap / np.abs(fx).max()
+    a = base + fx
     a /= max(1, np.abs(a).max() / 0.97)
     write_wav('ep6/audio_post.wav', a)
 

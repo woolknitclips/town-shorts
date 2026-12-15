@@ -11,7 +11,10 @@ chimneys and picket fences. `engine/voxcast.py` draws the cast; `r15.avatar()` u
 `blocks.dog/cat/fishbowl` use the voxel pets. `blocks.suburb()` draws the town. Never switch back to older looks.
 LIP-SYNC (user request): talking characters' mouths follow the real narration voice. In shot builders use `speak(t)`
 (from the template's `lipsync()` + `shot_off()`) as `talk=` for whoever is talking in that shot; never `tk(t)` flapping
-for speech (tk is only for laughing). Setting:
+for speech (tk is only for laughing).
+NOBODY STIFF (user request): `voxcast.T` drives idle motion — breathing, swaying, weight shifts, head turns and tilts,
+blinking, talking gestures and nods, walking bounce, animals looking around. The template sets `vc.T` at the top of every
+frame builder; keep that line. Still give people real actions on top (point, wave, cheer, jump, react to the beat). Setting:
 a floating-island block town (see the reference look under LOTS OF LIFE), busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
@@ -41,10 +44,10 @@ Design (on top of the LOTS OF LIFE rules):
   "$$$", hearts, sparkles) — scale-pop in, wobble, fade out. 3–6 per episode.
 - Captions: the current word-by-word captions in the middle of the frame (white, bold, black outline).
 - Music: an emotional/soft original backing track under the narration that swells at the payoff (no copyrighted songs).
-- SOUND EFFECTS (user request, Dec 2026): only small, fun effects — pops, soft boings, light coin clinks/dings, phone blips,
-  crickets, quiet crowd laughs. NEVER use loud hits: no `boom()`, no big stings, no loud cheers or rimshots. Every SFX must sit
-  at or below the narration level (crowd sounds at gain ~0.15–0.2, coin showers ~0.3–0.4). Check the loudest SFX moment is
-  no louder than plain speech before publishing. Use `post6.py`'s `audio()` (pop, soft_boing, ding, blip) as the template.
+- SOUND EFFECTS (user request, Dec 2026 — repeated twice, take it seriously): only small, soft effects — pops, soft boings,
+  light dings/blips, crickets. NEVER: booms, stings, rimshots, loud cheers, crowd-noise beds, whooshes on cuts, snores or any
+  other noise bursts. Music swell at the payoff stays gentle (x1.25). Build the SFX on their own track and cap its peak at
+  30% of the loudest narration peak, as `post6.py`'s `audio()` does — copy that function and only change the event times.
 
 ## STREET LAYOUT (blocks.py constants — use them, never old hard-coded z values)
 - `FRONT_Z = -1.9`: front sidewalk (camera side) — main characters stand here at y = 0.12.

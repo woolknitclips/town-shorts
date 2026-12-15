@@ -558,6 +558,7 @@ def build_shot(i, part, dur):
         return lipsync(i, t + off)
 
     def b(t):
+        vc.T = t + off + 3.7 * i            # idle-motion clock (breathing, sway, head turns, blinks)
         sc = Scene(); sc.labels = []; u = t / max(dur, 0.1)
         # 0 ---- hook: every pet has a job (zoom onto a mail dog)
         if i == 0:
@@ -710,11 +711,11 @@ def build_shot(i, part, dur):
         # 14 ---- the town gave Peanut a brand new job
         if i == 14:
             town_hall(sc, t); audience(sc, t, 17, laughing=False)
-            noob(sc, (-1.2, 0.6, 1.8), 0.95, 0.3, mood='smile', talk=speak(t), arm=2.2 + 0.3 * math.sin(t * 8), look=(0.6, 0), **MAYOR)
-            mic(sc, (-0.75, 1.85, 1.6), 0.9)
+            noob(sc, (-0.95, 0.6, 1.8), 0.95, 0.3, mood='smile', talk=speak(t), arm=0.6, look=(0.6, 0), **MAYOR)
+            mic(sc, (-0.5, 1.85, 1.6), 0.9)
             peanut(sc, (0.6, 0.6, 1.4), 1.4, -0.2, t=t, mood='smile', look=(-0.4, 0.2))
             duke(sc, (1.9, 0.6, 1.8), 1.0, -0.4, t=t, talk=0.0, mood='smile')
-            return (sc,) + swoop((-0.6, 2.4, -4.4), (0.2, 2.2, -3.6), (0, 1.6, 1.5), (0.2, 1.5, 1.5), t, dur, 52, 0.006)
+            return (sc,) + swoop((-0.8, 2.4, -4.6), (-0.1, 2.2, -3.9), (-0.2, 1.6, 1.5), (0.1, 1.5, 1.5), t, dur, 52, 0.006)
         # 15 ---- Chief Finder / with a tiny badge
         if i == 15 and part == 0:
             town_hall(sc, t); audience(sc, t, 18, laughing=True)
@@ -988,7 +989,7 @@ def music(total, swell_at, bpm=92):
     t, b = 0.0, 0
     while t < total:
         ch = prog[b % 4]
-        g = 1.0 if t < swell_at else 1.7
+        g = 1.0 if t < swell_at else 1.25
         for n_ in ch:
             s = pad_note(base * 2 ** (n_ / 12) / 2, bar + 0.4, 0.035 * g)
             a = int(t * SR); out[a:a + len(s)] += s[:len(out) - a]
@@ -1047,11 +1048,7 @@ if __name__ == '__main__':
             v = v[s0:]
             p = int((st + LEAD) * SR); a[p:p + len(v)] += v[:len(a) - p] * 1.15
             st += D[i]
-        cut = 0.0
-        for (i, part, off, dur) in SH:
-            if cut > 0:
-                w = whoosh(); s = int(max(0, cut - 0.1) * SR); a[s:s + len(w)] += w[:len(a) - s]
-            cut += dur
+        # no whooshes on cuts (user: no loud/noisy sound effects)
         a /= max(1, np.abs(a).max() / 0.95)
         write_wav(f'{OUT}/audio.wav', a)
         finish(files, f'{OUT}/audio.wav', f'{OUT}/final.mp4')
