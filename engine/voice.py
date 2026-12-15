@@ -14,7 +14,7 @@ FILES = ['kokoro-v1.0.onnx', 'voices-v1.0.bin']
 VOICE = os.environ.get('VOICE', 'am_santa')       # old-man narrator (user request, Dec 15 2026)
 SPEED = float(os.environ.get('SPEED', '1.1'))
 PITCH = float(os.environ.get('PITCH', '0.944'))     # 0.944 = -1 semitone (a little lower, older)
-AGE_FX = os.environ.get('AGE_FX', 'vibrato=f=5.5:d=0.06,highpass=f=70,lowpass=f=7500,acompressor=threshold=0.1:ratio=2')
+AGE_FX = os.environ.get('AGE_FX', 'vibrato=f=5.5:d=0.06,aformat=sample_fmts=s16,highpass=f=70,lowpass=f=7500,acompressor=threshold=0.1:ratio=2')
 
 
 # ------------------------------------------------------------------ say years the way people do (user request)
