@@ -18,6 +18,7 @@ def wt(line, word):
 PUNCH = [wt(0, 13), wt(1, 9), wt(2, 7), wt(3, 8), wt(4, 9)]
 SHAKE = [(wt(4, 9), 0.3)]
 FLASH = []
+IMPACT = [wt(4, 9)]          # black-and-white impact frames (like the reference's big hits)
 HOOK = ('this town runs on AURA', 0.0, 1.9)
 
 
@@ -84,6 +85,11 @@ def video():
             M = np.float32([[s, 0, (1 - s) * W / 2 + dx], [0, s, (1 - s) * H * 0.45 + dy]])
             fr = cv2.warpAffine(fr, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         buf[:] = fr
+        for f0 in IMPACT:
+            if 0 <= t - f0 < 0.1:
+                g = cv2.cvtColor(np.ascontiguousarray(buf[:, :, :3]), cv2.COLOR_BGR2GRAY)
+                bw = np.where(g > 150, 255, 0).astype(np.uint8)
+                buf[:, :, 0] = bw; buf[:, :, 1] = bw; buf[:, :, 2] = bw
         for f0 in FLASH:
             d = t - f0
             if 0 <= d < 0.25:

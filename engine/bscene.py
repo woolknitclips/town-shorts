@@ -101,7 +101,7 @@ def _sphere():
 
 def _cylinder(r, hh, rr):
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=r, radius2=r, depth=2 * hh)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=56, radius1=r, radius2=r, depth=2 * hh)
     if rr > 0.004:
         caps = [e for e in bm.edges if not all(abs(abs(v.co.z) - hh) > 1e-4 for v in e.verts) and
                 all(abs(abs(v.co.z) - hh) < 1e-4 for v in e.verts)]
@@ -110,7 +110,7 @@ def _cylinder(r, hh, rr):
     for p in m.polygons:
         p.use_smooth = True
     try:
-        m.shade_auto_smooth(angle=0.7)
+        m.shade_auto_smooth(angle=1.2)
     except Exception:
         pass
     return m
@@ -286,7 +286,10 @@ def render_frame(sc, cam, target, fov, rw, rh, seed=1):
     bpy.ops.render.render(write_still=True)
     im = cv2.imread(f, cv2.IMREAD_UNCHANGED)
     a = im[:, :, 3:4].astype(np.float32) / 255
-    out = im[:, :, :3].astype(np.float32) * a + sky(rw, rh, seed) * (1 - a)
+    fg = im[:, :, :3].astype(np.float32)
+    fg = 255 * (fg / 255) ** 0.86                                   # brighter Roblox-style plastic
+    m = fg.mean(axis=2, keepdims=True); fg = m + (fg - m) * 1.12
+    out = fg * a + sky(rw, rh, seed) * (1 - a)
     return np.clip(out, 0, 255).astype(np.uint8)
 
 

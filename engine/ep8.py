@@ -545,7 +545,7 @@ def build_shot(i, part, dur):
         sc = Scene(); sc.labels = []; u = t / max(dur, 0.1)
         if i == 0:
             street(sc, t, 0); crowd(sc, t, 1, n=24, xr=(-8, 8), pets=0.7, far=6, avoid=(0.3, 2.0, 0))
-            noob(sc, (-0.5, 0.12, -1.9), 0.95, 0.5, mood='smile', arm=0.1, arm2=2.2 + 0.4 * math.sin(t * 10), look=(0.7, 0), **ME)
+            noob(sc, (-0.5, 0.12, -1.9), 0.95, 0.5, mood='smile', look=(0.7, 0), pose='wave', **ME)
             a = noob(sc, (1.1, 0.12, -1.8), 0.95, -0.5, mood='smug', arm=0.1, look=(-0.6, 0.2), **CAST_GIRL)
             vc.dog(sc, (2.0, 0.12, -2.1), 0.8, -0.5, fur='#f2f2f2', belly='#ffffff', ear='#c98a4b', t=t)
             aura_pop(sc, a["top"], t, WT[0][13][1])
@@ -580,8 +580,7 @@ def build_shot(i, part, dur):
         if i == 2 and part == 1:
             street(sc, t, 11); wave_crowd(sc, t, 12, n=18, xr=(-9, 9), near=1.0)
             bx = -1.5 + 1.5 * u
-            brody(sc, (bx, 0.12, -1.9), 0.95, -math.pi / 2 + 0.6, mood='smug', arm=2.0 + 0.3 * math.sin(t * 10),
-                  arm2=2.0 + 0.3 * math.sin(t * 10 + 1.5), look=(-0.5, 0.2))
+            brody(sc, (bx, 0.12, -1.9), 0.95, -math.pi / 2 + 0.6, mood='smug', look=(-0.5, 0.2), pose='cheer')
             aura_glow(sc, (bx, 1.4, -1.9), t, 0.9, 12)
             return (sc,) + swoop((bx - 2.5, 1.7, -6.8), (bx + 1.5, 2.0, -6.4), (bx, 1.6, -1.9), (bx, 1.6, -1.9), t, dur, 50, 0.006)
         if i == 3 and part == 0:
@@ -593,7 +592,7 @@ def build_shot(i, part, dur):
         if i == 3 and part == 1:
             dawn_street(sc, t, 13)
             truck(sc, 1.6, LANES[0], t)
-            ollie(sc, (0.0, 0.12, -1.9), 0.95, 0.0, mood='sad', arm=0.1, arm2=0.2, look=(0.0, -0.4))
+            ollie(sc, (0.0, 0.12, -1.9), 0.95, 0.0, mood='sad', look=(0.0, -0.4), pose='shrug')
             return (sc,) + cam((0.2, 2.3, -5.2), (0.1, 1.8, -1.9), t, dur, 0.2, 0.004, 46)
         if i == 4 and part == 0:
             dawn_street(sc, t, 14)
@@ -603,7 +602,7 @@ def build_shot(i, part, dur):
             return (sc,) + cam((0.0, 4.0, -6.0), (-0.1, 1.2, -1.7), t, dur, 0.15, 0.004, 50)
         if i == 4 and part == 1:
             bedroom(sc, t)
-            noob(sc, (0.3, 0.0, 1.0), 1.0, 0.0, mood='shock', arm=0.2, arm2=0.2, look=(0, 0), talk=speak(t), **ME_PJ)
+            noob(sc, (0.3, 0.0, 1.0), 1.0, 0.0, mood='flat', look=(0, 0), pose='facepalm' if t > 0.35 else 'shrug', **ME_PJ)
             return (sc,) + cam((0.4, 2.3, -1.9), (0.3, 2.1, 1.0), t, dur, 0.25, 0.004, 46)
         if i == 5 and part == 0:
             bedroom(sc, t, phone_glow=True)

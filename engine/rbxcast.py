@@ -53,42 +53,6 @@ def _arc(sc, cx, cy, z, w, depth, col, th=0.016, n=6, tilt=0.0):
         sc.cap(a, b, th, col, mat=SMOOTH)
 
 
-def face(sc, hy, zf, hw, mood='smile', talk=0.0, look=(0, 0), lid=0.0, brow_col=INK):
-    """Classic painted avatar face on a head centred at (0, hy) whose front is at z = zf (negative)."""
-    ex, ey = hw * 0.36, hy + hw * 0.12
-    lx, ly = look[0] * 0.022, look[1] * 0.018
-    eh = 0.075 * (1 - 0.88 * lid) + 0.006
-    if mood == 'shock':
-        eh *= 1.25
-    for s_ in (-1, 1):
-        sc.ell((s_ * ex + lx, ey + ly, zf - 0.004), (0.036 * (1.15 if mood == 'shock' else 1), eh, 0.012), INK, SMOOTH)
-        if lid < 0.5:
-            sc.ell((s_ * ex + lx - 0.012, ey + ly + eh * 0.4, zf - 0.014), (0.011, 0.014, 0.004), '#ffffff', SMOOTH)
-        tilt = {'sad': 0.42, 'shock': -0.05, 'smug': -0.3 * s_ - 0.15, 'angry': -0.5, 'flat': 0.0}.get(mood, 0.08) * s_
-        by = ey + 0.11 + (0.035 if mood == 'shock' else 0) + (0.012 if mood == 'sad' else 0)
-        sc.push((s_ * ex, by, zf - 0.006), rotm(0, 0, tilt), 1.0)
-        sc.cap((-0.045, 0, 0), (0.045, 0, 0), 0.014, brow_col, mat=SMOOTH)
-        sc.pop()
-    my = hy - hw * 0.4
-    o = max(talk, 0.9 if mood == 'shock' else 0.0)
-    if o > 0.08:
-        w = 0.07 + 0.02 * (mood == 'smile')
-        sc.ell((0, my, zf - 0.004), (w, 0.022 + 0.05 * o, 0.012), '#2a0d10', SMOOTH)
-        sc.ell((0, my - 0.012 - 0.02 * o, zf - 0.009), (w * 0.62, 0.012 + 0.016 * o, 0.006), '#e0606e', SMOOTH)
-        if mood == 'smile':
-            sc.ell((0, my + 0.012 + 0.035 * o, zf - 0.009), (w * 0.7, 0.012, 0.005), '#ffffff', SMOOTH)
-    elif mood == 'smile':
-        _arc(sc, 0, my + 0.02, zf, 0.085, 0.045, INK)
-    elif mood == 'sad':
-        _arc(sc, 0, my, zf, 0.07, -0.035, INK)
-    elif mood == 'smug':
-        _arc(sc, 0.02, my + 0.015, zf, 0.075, 0.025, INK, tilt=0.025)
-    elif mood == 'angry':
-        _arc(sc, 0, my, zf, 0.07, -0.02, INK)
-    else:
-        _arc(sc, 0, my + 0.01, zf, 0.065, 0.004, INK)
-
-
 # ------------------------------------------------------------------ hair / hats
 def headwear(sc, H, hat, hair, hc, hatc, glasses):
     """accessories on a head centred at the origin with half size H (front at z = -H)."""
@@ -153,79 +117,170 @@ def headwear(sc, H, hat, hair, hc, hatc, glasses):
         rbox(sc, (0, 0.05, -H - 0.012), (0.06, 0.02, 0.02), '#1d1d22', 0.006)
 
 
-# ------------------------------------------------------------------ person
-def person(sc, pos, s=1.0, yaw=0.0, skin='#f5cd8f', shirt='#2f7fd6', pants='#2b3f5c', jacket=None,
-           stripes=None, hair='messy', hair_col='#6a3a1c', hat=None, hat_col='#e8322b', shoes='#2a2a30',
+# ------------------------------------------------------------------ face + person
+def _fz(x, r, d=0.004):
+    """z of the front of a cylinder head (radius r) at horizontal offset x, nudged out by d."""
+    return -math.sqrt(max(1e-6, r * r - x * x)) - d
+
+
+def face(sc, hy, r, mood='smile', talk=0.0, look=(0, 0), lid=0.0, brow_col=INK):
+    """Classic Roblox-style decal face on a cylinder head (centre (0, hy), radius r): two small black oval eyes,
+    a thin smile. Brows / teeth only appear for strong moods (angry, scared, sad, smug, shock)."""
+    ex, ey = 0.075, hy + 0.04
+    lx, ly = look[0] * 0.018, look[1] * 0.014
+    eh = 0.044 * (1 - 0.85 * lid) + 0.004
+    ew = 0.021
+    if mood in ('shock', 'scared'):
+        eh *= 1.2; ew *= 1.25
+    for s_ in (-1, 1):
+        x = s_ * ex + lx
+        sc.ell((x, ey + ly, _fz(x, r)), (ew, eh, 0.008), INK, SMOOTH, R=rotm(-math.asin(x / r), 0, 0))
+        if mood in ('angry', 'sad', 'smug', 'shock', 'scared'):
+            tilt = {'sad': 0.45, 'shock': -0.08, 'scared': 0.35, 'smug': -0.25 * s_ - 0.1, 'angry': -0.55}[mood] * s_
+            by = ey + 0.075 + (0.03 if mood in ('shock', 'scared') else 0)
+            bx = s_ * ex
+            sc.push((bx, by, _fz(bx, r, 0.006)), rotm(-math.asin(bx / r), 0, tilt), 1.0)
+            sc.cap((-0.035, 0, 0), (0.035, 0, 0), 0.011, brow_col, mat=SMOOTH)
+            sc.pop()
+    my = hy - 0.065
+    o = max(talk, 0.85 if mood == 'shock' else 0.0)
+    zf = _fz(0, r)
+    if o > 0.08:
+        w = 0.055 + 0.015 * (mood == 'smile')
+        sc.ell((0, my, zf), (w, 0.016 + 0.042 * o, 0.008), '#1a0a0c', SMOOTH)
+        sc.ell((0, my - 0.01 - 0.018 * o, zf - 0.004), (w * 0.6, 0.01 + 0.012 * o, 0.004), '#d85a68', SMOOTH)
+        if mood in ('smile', 'smug'):
+            sc.ell((0, my + 0.01 + 0.03 * o, zf - 0.004), (w * 0.72, 0.01, 0.004), '#ffffff', SMOOTH)
+    elif mood == 'angry':                                   # gritted teeth
+        rbox(sc, (0, my, zf + 0.002), (0.12, 0.05, 0.012), INK, 0.012)
+        rbox(sc, (0, my, zf - 0.004), (0.105, 0.036, 0.008), '#ffffff', 0.01)
+        for k in (-1, 0, 1):
+            rbox(sc, (k * 0.026, my, zf - 0.009), (0.005, 0.036, 0.004), INK, 0.001)
+        rbox(sc, (0, my, zf - 0.009), (0.105, 0.005, 0.004), INK, 0.001)
+    elif mood == 'scared':                                  # wobbly mouth
+        pts = [(-0.05 + 0.02 * k, my + (0.008 if k % 2 else -0.008), zf - 0.002) for k in range(6)]
+        for a, b in zip(pts[:-1], pts[1:]):
+            sc.cap(a, b, 0.008, INK, mat=SMOOTH)
+    elif mood == 'smile':
+        _arc(sc, 0, my + 0.012, zf, 0.06, 0.03, INK, th=0.009)
+    elif mood == 'sad':
+        _arc(sc, 0, my, zf, 0.05, -0.025, INK, th=0.009)
+    elif mood == 'smug':
+        _arc(sc, 0.015, my + 0.01, zf, 0.055, 0.02, INK, th=0.009, tilt=0.02)
+    else:
+        _arc(sc, 0, my + 0.005, zf, 0.045, 0.003, INK, th=0.009)
+
+
+_POSE = None
+POSES = ('cheer', 'point', 'lunge', 'shrug', 'facepalm', 'dance', 'wave')
+
+
+def person(sc, pos, s=1.0, yaw=0.0, skin='#f5cd30', shirt='#2f7fd6', pants='#1f3a8a', jacket=None,
+           stripes=None, hair='messy', hair_col='#6a3a1c', hat=None, hat_col='#e8322b', shoes=None,
            mood='smile', talk=0.0, look=(0, 0), lid=0.0, arm=0.0, arm2=None, hold=0.0, walk=0.0, swing=0.0,
-           jump=0.0, sit=False, glasses=False, prop=None, big_eye=1.0):
-    """Blocky avatar, ~2.45*s tall, feet on pos, facing -z. Same arguments as voxcast.person."""
+           jump=0.0, sit=False, glasses=False, prop=None, big_eye=1.0, pose=None):
+    """R6-style blocky avatar (like the user's Roblox reference): crisp box torso/arms/legs with barely rounded
+    edges, a rounded-cylinder head sitting right on the torso, classic decal face, stiff limbs that only rotate
+    at the shoulders and hips with big swings. ~2.45*s tall, feet on pos, facing -z.
+    pose: None or one of POSES for exaggerated R6 animation poses (driven by vc.T)."""
     T = vc.T
+    pose = pose or _POSE
     u = 0.23
     ph0 = _ph(pos)
-    idle = 0.35 if (swing > 0.3 or sit) else 1.0
+    idle = 0.35 if (swing > 0.3 or sit or pose) else 1.0
     tg = max(0.0, min(1.0, talk))
     breath = math.sin(T * 2.3 + ph0)
-    if (T * 0.85 + ph0 * 0.53) % 3.6 < 0.14 and mood != 'shock':
+    if (T * 0.85 + ph0 * 0.53) % 3.6 < 0.14 and mood not in ('shock', 'scared'):
         lid = 1.0
+    a2 = arm if arm2 is None else arm2
+    legp = [0.0, 0.0]                  # extra leg pitch (left, right)
+    legr = [0.0, 0.0]                  # leg roll (spread)
+    armp = [0.0, 0.0]                  # extra arm pitch (left, right)
+    lean, twist, roll_x = 0.0, 0.0, 0.0
+    snap = 0.5 + 0.5 * math.copysign(min(1, abs(math.sin(T * 5 + ph0)) * 3), math.sin(T * 5 + ph0))  # snappy 0..1
+    if pose == 'cheer':
+        arm, a2 = 2.5 + 0.25 * math.sin(T * 12 + ph0), 2.5 + 0.25 * math.sin(T * 12 + ph0 + 1.5)
+        jump = max(jump, abs(math.sin(T * 6 + ph0)) * 0.18); legr = [0.12, 0.12]
+    elif pose == 'wave':
+        a2 = 2.2 + 0.35 * math.sin(T * 11 + ph0)
+    elif pose == 'point':
+        a2, armp[1], lean, twist = 0.15, 1.45, -0.06, -0.25
+        legp = [-0.25, 0.2]
+    elif pose == 'lunge':
+        legp, legr, lean, twist = [-0.75, 0.55], [0.1, 0.1], 0.32, 0.35
+        armp, arm, a2 = [-0.9, 1.3], 0.3, 0.25
+    elif pose == 'shrug':
+        arm, a2, armp, roll_x = 0.75, 0.75, [-0.35, -0.35], 0.08 * math.sin(T * 3)
+        legr = [0.06, 0.06]
+    elif pose == 'facepalm':
+        a2, armp[1], lean = 0.55, 2.35, 0.18
+    elif pose == 'dance':                                    # stiff R6 dance: knee pops and arm swings
+        k = math.sin(T * 7.5 + ph0)
+        legp = [max(0, k) * -1.1, max(0, -k) * -1.1]
+        armp = [k * 1.1, -k * 1.1]; arm, a2 = 0.35, 0.35
+        twist, jump = 0.25 * k, max(jump, 0.06 * abs(k))
     bounce = 0.05 * abs(math.sin(walk)) * swing
     sc.push((pos[0], pos[1] + jump * s + bounce * s, pos[2]), rotm(yaw, 0, 0), s)
     A = {}
-    for side, ph in ((-1, 0.0), (1, math.pi)):                                          # legs
-        a = math.sin(walk + ph) * 0.6 * swing + (1.45 if sit else 0) + (0.3 * jump if jump else 0) * (1 if side < 0 else -0.6)
-        sc.push((side * u, 4 * u, 0), rotm(0, a, 0), 1.0)
-        rbox(sc, (0, -1.85 * u, 0), (1.94 * u, 3.7 * u, 1.94 * u), pants, 0.035)
-        rbox(sc, (0, -3.78 * u, -0.012), (1.98 * u, 0.44 * u, 2.06 * u), shoes, 0.03)
+    shoe = shoes or vc.shade(pants, 0.7)
+    for i_, (side, ph) in enumerate(((-1, 0.0), (1, math.pi))):                         # legs (hip pivot)
+        a = math.sin(walk + ph) * 0.85 * swing + (1.45 if sit else 0) + legp[i_]
+        a += (0.3 * jump if jump else 0) * (1 if side < 0 else -0.6)
+        sc.push((side * u, 4 * u, 0), rotm(0, a, side * legr[i_]), 1.0)
+        rbox(sc, (0, -2 * u, 0), (1.98 * u, 4 * u, 1.98 * u), pants, 0.014)
+        if shoes:
+            rbox(sc, (0, -3.8 * u, -0.004), (2.0 * u, 0.42 * u, 2.02 * u), shoe, 0.012)
         sc.pop()
     top = jacket or shirt
-    sway_roll = 0.045 * math.sin(T * 1.05 + ph0 * 1.3) * idle
-    sway_yaw = 0.09 * math.sin(T * 0.6 + ph0) * idle + 0.12 * tg * math.sin(T * 2.1 + ph0)
-    lean = 0.012 * breath * idle + 0.08 * swing + 0.05 * tg
-    sc.push((0, 4 * u + 0.012 * breath * idle, 0), rotm(sway_yaw, lean, sway_roll), 1.0)
+    sway_roll = 0.045 * math.sin(T * 1.05 + ph0 * 1.3) * idle + roll_x
+    sway_yaw = 0.09 * math.sin(T * 0.6 + ph0) * idle + 0.12 * tg * math.sin(T * 2.1 + ph0) + twist
+    lean_ = 0.012 * breath * idle + 0.1 * swing + 0.05 * tg + lean
+    sc.push((0, 4 * u + 0.012 * breath * idle, 0), rotm(sway_yaw, lean_, sway_roll), 1.0)
     sc.push((0, -4 * u, 0), None, 1.0)
-    rbox(sc, (0, 6 * u, 0), (4 * u, 4 * u, 2 * u), top, 0.04)                             # torso
-    rbox(sc, (0, 4.15 * u, 0), (4.02 * u, 0.32 * u, 2.02 * u), vc.shade(pants, 0.85), 0.02)  # belt line
+    rbox(sc, (0, 6 * u, 0), (4 * u, 4 * u, 2 * u), top, 0.016)                            # torso
     if jacket:
-        rbox(sc, (0, 6.05 * u, -u - 0.004), (1.5 * u, 3.6 * u, 0.02), shirt, 0.008)
+        rbox(sc, (0, 6.05 * u, -u - 0.003), (1.5 * u, 3.8 * u, 0.012), shirt, 0.004)
         if stripes:
             for k in range(4):
-                rbox(sc, (0, 4.9 * u + k * 0.85 * u, -u - 0.012), (1.5 * u, 0.32 * u, 0.012), stripes, 0.004)
+                rbox(sc, (0, 4.9 * u + k * 0.85 * u, -u - 0.01), (1.5 * u, 0.32 * u, 0.01), stripes, 0.002)
     elif stripes:
         for k in range(4):
-            rbox(sc, (0, 4.9 * u + k * 0.85 * u, 0), (4.04 * u, 0.36 * u, 2.04 * u), stripes, 0.03)
-    a2 = arm if arm2 is None else arm2
-    for side, a, ph in ((-1, arm, math.pi), (1, a2, 0.0)):                              # arms
-        pitch = hold * 1.5 + math.sin(walk + ph) * 0.8 * swing + (0.4 if sit else 0)
+            rbox(sc, (0, 4.6 * u + k * 0.95 * u, 0), (4.03 * u, 0.38 * u, 2.03 * u), stripes, 0.012)
+    for i_, (side, a, ph) in enumerate(((-1, arm, math.pi), (1, a2, 0.0))):            # arms (shoulder pivot)
+        pitch = hold * 1.5 + math.sin(walk + ph) * 1.0 * swing + (0.4 if sit else 0) + armp[i_]
         pitch += 0.07 * math.sin(T * 1.3 + ph0 + side) * idle
         a = a + 0.04 * (1 + breath) * idle
-        if side == 1 and tg > 0.05 and hold < 0.3:
+        if side == 1 and tg > 0.05 and hold < 0.3 and not pose:
             pitch += 0.75 * tg * (0.55 + 0.45 * math.sin(T * 4.3 + ph0)); a = a + 0.25 * tg
-        elif side == -1 and tg > 0.05 and hold < 0.3:
+        elif side == -1 and tg > 0.05 and hold < 0.3 and not pose:
             pitch += 0.25 * tg * (0.5 + 0.5 * math.sin(T * 3.1 + ph0 + 1.0))
-        if a > 1.9:                                    # raised arms stay beside the head instead of through it
+        if a > 1.9:
             a = 1.9 + (a - 1.9) * 0.35
         sc.push((side * 3 * u, 7.6 * u, 0), rotm(0, pitch, -side * (a + 0.03)), 1.0)
-        sleeve = 1.9 * u
-        rbox(sc, (0, 0.45 * u - sleeve / 2, 0), (1.95 * u, sleeve, 1.95 * u), top, 0.035)
+        sleeve = 1.7 * u
+        rbox(sc, (0, 0.4 * u - sleeve / 2, 0), (1.98 * u, sleeve, 1.98 * u), top, 0.014)
         if stripes and not jacket:
-            rbox(sc, (0, 0.45 * u - sleeve * 0.6, 0), (1.99 * u, 0.36 * u, 1.99 * u), stripes, 0.02)
+            rbox(sc, (0, 0.4 * u - sleeve * 0.55, 0), (2.01 * u, 0.36 * u, 2.01 * u), stripes, 0.01)
         rest = 4 * u - sleeve
-        rbox(sc, (0, 0.45 * u - sleeve - rest / 2 + 0.01, 0), (1.85 * u, rest + 0.02, 1.85 * u), skin, 0.04)
+        rbox(sc, (0, 0.4 * u - sleeve - rest / 2 + 0.006, 0), (1.94 * u, rest + 0.012, 1.94 * u), skin, 0.014)
         A['hand%d' % side] = sc._w((0, -3.4 * u, 0))
         if prop and side == 1:
             sc.push((0, -0.42, 0), None, 1.0); vc._prop(sc, prop); sc.pop()
         sc.pop()
-    hy, H = 8 * u + 0.33, 0.3
+    r = 0.25
+    hy, hh = 8 * u + 0.27, 0.255
     nod = 0.1 * tg * (0.6 + 0.4 * math.sin(T * 6.0 + ph0)) - 0.03 + 0.03 * math.sin(T * 0.8 + ph0) * idle
     turn = 0.22 * math.sin(T * 0.45 + ph0 * 2.1) * idle + 0.18 * look[0]
     tilt = 0.07 * math.sin(T * 0.75 + ph0 * 1.7) * idle + 0.05 * tg * math.sin(T * 2.7 + ph0)
+    if pose == 'facepalm':
+        nod += 0.35
     sc.push((0, 8 * u, 0), rotm(turn, nod, tilt), 1.0)
     hy0 = hy - 8 * u
-    sc.cyl((0, 0.02, 0), 0.13, 0.05, skin, SMOOTH, round_=0.01)                         # neck
-    rbox(sc, (0, hy0, 0), (2 * H * 1.04, 2 * H * 0.96, 2 * H * 0.98), skin, 0.15)       # rounded head
+    mesh(sc, 'head_cyl', (0, hy0, 0), (2 * r, 2 * hh / 0.92, 2 * r), skin)            # rounded-cylinder head (Blender mesh)
     brow = hair_col if hair_col not in ('#e8e6e3', '#e9e7e3', '#ffffff') else '#7a7a7a'
-    face(sc, hy0, -H * 0.98, H, mood, talk, look, lid, brow_col=vc.shade(brow, 0.6))
-    sc.push((0, hy0, 0), None, 1.0)
-    headwear(sc, H, hat, hair, hair_col, hat_col, glasses)
+    face(sc, hy0, r, mood, talk, look, lid, brow_col=INK)
+    sc.push((0, hy0 + 0.02, 0), None, 1.0)
+    headwear(sc, 0.25, hat, hair, hair_col, hat_col, glasses)
     sc.pop()
     sc.pop()
     A['head'] = sc._w((0, hy, 0))
@@ -319,8 +374,22 @@ def _a_wing(name):
     return _subsurf(name, bm, 2)
 
 
+def _a_head_cyl(name):
+    """classic avatar head: a rounded cylinder (radius 0.5, height 0.92), smooth Subdivision Surface."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.5, radius2=0.5, depth=0.92)
+    for z in (-0.3, 0.3):
+        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=(0, 0, z),
+                               plane_no=(0, 0, 1))
+    caps = [f for f in bm.faces if abs(f.normal.z) > 0.9]
+    bmesh.ops.inset_individual(bm, faces=caps, thickness=0.2, depth=0.0)
+    me = _subsurf(name, bm, 2)
+    return me
+
+
 def _register():
     defs = {
+        'head_cyl': lambda: _a_head_cyl('head_cyl'),
         'body_loaf': lambda: _a_body_loaf('body_loaf'),
         'head_dog': lambda: _a_head_snout('head_dog', 0.55, 0.62),
         'head_pig': lambda: _a_head_snout('head_pig', 0.32, 0.7),
@@ -527,6 +596,31 @@ def install():
     def bcat(sc, pos, s=1.0, col='#f4f1ec', talk=0.0, mood='smug', look=(0, 0), lid=0.0, phones=False, t=0.0):
         return cat(sc, pos, s * 0.9, 0.0, fur=col, stripes=None, belly=vc.shade(col, 1.2), talk=talk, look=look, lid=lid)
     blocks.dog, blocks.cat = bdog, bcat
+    _fa = vc.from_avatar
+
+    def from_avatar(sc, pos, s=1.0, yaw=0.0, skin='#f5cd30', pose=None, **kw):
+        global _POSE
+        if skin in ('#ffffff', '#f4f1ec', '#f2f2f2', '#f4f4f2', '#f0c8a0'):
+            skin = '#f5cd30'
+        if kw.get('shoes') == '#1a1a1a':          # r15.avatar's default: classic R6 legs have no shoes
+            kw['shoes'] = None
+        _POSE = pose or _POSE
+        try:
+            return _fa(sc, pos, s, yaw, skin=skin, **kw)
+        finally:
+            _POSE = None
+    vc.from_avatar = from_avatar
+    _av = r15.avatar
+
+    def avatar(sc, pos, s=1.0, yaw=0.0, pose=None, **kw):
+        global _POSE
+        _POSE = pose
+        try:
+            return _av(sc, pos, s, yaw, **kw)
+        finally:
+            _POSE = None
+    r15.avatar = avatar
+    r15.STYLE = 'voxel'
     r15.STYLE = 'voxel'
 
 
