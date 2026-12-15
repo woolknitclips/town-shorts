@@ -29,9 +29,34 @@ Story structure (aim 35–55 s, 16–22 short lines, still fast cuts every ~1.5�
 4. THE "ME"/PROTAGONIST NOTICES something small and specific (a sad moment the others miss).
 5. A CLEVER, KIND PLAN that uses the rule itself (e.g. getting the whole town to secretly help), shown in 3–5 beats:
    a phone/text moment, people agreeing, the plan happening.
-6. HEARTWARMING OR FUNNY PAYOFF: the struggling character's reaction (surprise → happy), the crowd celebrating,
-   then a final one-line button/twist. Wacky premise, but the emotion is sincere.
-Narration: first person or close third person ("one afternoon, ___ saw ___"), plain words, past tense after the hook.
+6. PAYOFF: the plan works and the struggling character gets one sincere beat (surprise -> happy), but the LAST line is
+   always a joke (a twist, a callback or a dry button), never a moral or "and everyone was happy".
+
+## COMEDY WRITING (user request, Dec 2026: "actually funny, not dark humor, not super childish")
+Write it like a sharp sitcom cold open or a deadpan YouTube narrator, for teens and adults who like cartoons.
+- THE ENGINE: the rule is absurd, but everyone treats it as completely normal and boring. The jokes come from taking the rule
+  seriously and following its logical consequences (bureaucracy, side effects, people exploiting loopholes, petty rivalries).
+- LAUGH DENSITY: at least one real joke every 2–3 lines, and at least 6 laugh lines in a 16–22 line script. Before voicing,
+  mark each line as SETUP or JOKE; if a stretch of 3 lines has no joke, rewrite it.
+- TOOLS (use several per script):
+  * Specific details instead of generic ones ("a pigeon with a press pass", not "a bird").
+  * Rule of three where the third item breaks the pattern.
+  * Deadpan understatement and dry narrator asides ("This was not legal." / "He had not been invited.").
+  * Grand stakes, petty outcome (and the reverse).
+  * Self-serious characters: the winner is smug and slightly ridiculous; officials treat nonsense with total seriousness.
+  * A setup in the first third that gets a callback in the last line.
+  * Put the punch word LAST in the line, so the caption lands on it; short lines (mostly under 12 words).
+- NOT CHILDISH: no baby words (silly, yummy, super-duper, oopsie), no "yay!", no exclamation-mark spam, no explaining the joke
+  after it lands, no toilet humor, no cartoonish names (Mr. Silly). Characters talk like real people. The narrator is
+  smart and a little dry, not a kids' show host. Bubbles and stickers follow the same tone ("noted.", "not again", "x7").
+- NOT DARK: no death, injury, illness, crime, cruelty, bullying, scary or gross content, and no punching down. The butt of the
+  joke is the rule, the bureaucracy or the overconfident character, and the teasing stays light.
+- EXAMPLES (tone only — never reuse these lines or premises):
+  childish: "Everyone was super happy and Peanut got a yummy treat!"  ->  funny: "Peanut now has a badge, a salary and a lawyer."
+  childish: "The mayor was very very sad!"  ->  funny: "The mayor called an emergency meeting. About a hat."
+  flat: "Cats run the bank."  ->  funny: "Cats run the bank. Loans are approved if you knock something off the desk."
+- The HOOK title and the video's title/description use the same dry tone (e.g. "the mayor's dog has more medals than the army").
+Narration: first person or close third person, plain conversational words, past tense after the hook.
 
 Design (on top of the LOTS OF LIFE rules):
 - Mostly CLOSE-UPS and medium shots: faces fill a third to half of the frame; over-the-shoulder shots; low angles for
@@ -108,7 +133,8 @@ Measure each line with a low threshold (0.004) so shot lengths fit the whole lin
 VoiceStudio is no longer used.
 
 ## Steps per episode
-1. Write a NEW random story (never reuse a premise; check `episodes/log.md`). ~13 short lines.
+1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 16–22 short lines, following COMEDY WRITING.
+   Do the SETUP/JOKE check before generating the voice.
 2. Generate the voice lines with `engine/voice.py` into `EPDIR/vo2/p{i}.wav`.
 3. Copy `ep6.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
 4. Render (`SPP=1`, 576x1024 upscaled), then your copy of `post6.py` (update its events to the new lines).
