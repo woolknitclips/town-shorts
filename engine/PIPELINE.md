@@ -178,6 +178,10 @@ age tremble (vibrato + gentle compression) — the defaults in `engine/voice.py`
 `python3 engine/voice.py EPDIR/vo2 "line 1" "line 2" ...` → EPDIR/vo2/p0.wav, p1.wav, ...
 The model (~350 MB) downloads from GitHub releases on first use into `models/` (git-ignored; do not commit it).
 Measure each line with a low threshold (0.004) so shot lengths fit the whole line.
+YEARS (user request): `voice.py` rewrites years for the voice only, the way people say them ("1987" -> "nineteen
+eighty-seven", "2007" -> "two thousand seven", "2026" -> "twenty twenty-six", "the 90s" -> "the nineties"); captions keep
+the digits. Write years as plain digits in LINES. Write other numbers from 1000 to 2199 with a comma ("1,500 coins") or
+in words so they are not read as years.
 VoiceStudio is no longer used.
 
 ## Steps per episode
