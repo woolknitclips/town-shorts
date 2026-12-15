@@ -28,30 +28,40 @@ for k in range(N):
     pick.append(int(ix[j]) + fl)
 
 # ---------------------------------------------------------------- timeline (real seconds)
-HIT = {'slam': 4.300, 'kick': 5.214, 'spin': 6.898, 'p1': 8.282, 'p2': 8.578, 'p3': 8.874, 'back': 9.270,
-       'upper': 10.344, 'smash': 11.758, 'wall': 12.232, 'land': 12.746, 'drop': 14.276, 'down': 15.276}
-BIG = ['slam', 'upper', 'smash', 'wall']
+HITS = [(2.920,4,'X'),(3.766,1,'B'),(3.897,1,'B'),(4.028,2,'B'),(4.184,2,'B'),(4.490,3,'B'),(4.796,2,'B'),(5.352,3,'A'),
+ (5.498,2,'A'),(5.584,2,'A'),(5.670,3,'A'),(6.076,2,'A'),(6.282,2,'A'),(6.438,3,'A'),(6.794,3,'A'),(7.530,3,'B'),(8.126,2,'B'),
+ (8.312,3,'B'),(8.538,2,'B'),(8.824,2,'B'),(9.130,1,'B'),(9.311,1,'B'),(9.492,2,'B'),(9.748,3,'B'),(10.074,4,'B'),(10.970,3,'A'),
+ (11.176,3,'A'),(11.682,3,'A'),(11.998,3,'A'),(12.774,4,'A'),(13.340,3,'A'),(13.796,4,'A'),(15.492,1,'X'),(16.323,1,'X')]
+HIT = {f'h{i}': h[0] for i, h in enumerate(HITS)}
+SIZE = {f'h{i}': h[1] for i, h in enumerate(HITS)}
+BIG = [k for k in HIT if SIZE[k] >= 4] + ['h13', 'h24', 'h25', 'h30']
+INVERT = [2.920, 10.074, 12.774, 13.796]     # manga-style negative impact frames
+WALL_T = 13.796
 ANVIL_C, BLAZE_C = (0.25, 0.62, 1.0), (1.0, 0.45, 0.15)
-MOVES = [  # start, who, name, explanation
-    (4.25, 'A', 'QUAKE DROP', 'Leaps in and slams the floor hard enough to crack it.'),
-    (5.18, 'B', 'BLAZE KICK', 'Jumps the hammer and kicks before it can lift again.'),
-    (6.05, 'A', 'IRON CYCLONE', 'A full spin that turns the hammer into a wall.'),
-    (7.95, 'B', 'TRIPLE TAP', 'Three punches in half a second.'),
-    (9.22, 'B', 'TAIL WHIP', 'A spinning back kick that knocks weapons aside.'),
-    (10.25, 'A', 'SPARK LAUNCHER', 'Drags the hammer for speed, then swings up.'),
-    (11.35, 'A', 'SKYFALL SMASH', 'Chases you into the air and ends it.'),
+MOVES = [
+    (2.55, 'X', 'HEAVY CLASH', 'Hammer meets fist at full speed.'),
+    (3.65, 'B', 'INFERNO RUSH', 'Four rapid hits, then a spin kick into the floor.'),
+    (5.20, 'A', 'FAULT LINE', 'Slams the ground and sends a shockwave racing out.'),
+    (5.95, 'A', 'IRON CYCLONE', 'Two spins, then a home run into the wall.'),
+    (7.40, 'B', 'OVERDRIVE', 'Blaze powers up. Every hit gets faster.'),
+    (8.00, 'B', 'METEOR CHAIN', 'Knee, hammer fist, launch, three air hits, drop kick.'),
+    (10.85, 'A', 'RISING ANVIL', 'Bursts out of the crater with a launching swing.'),
+    (11.45, 'A', 'SKYFALL DOUBLE', 'Two smashes from the sky, then into the wall.'),
 ]
-DMG = [('B', 'kick', 15), ('A', 'spin', 10), ('B', 'p1', 3), ('B', 'p2', 3), ('B', 'p3', 3), ('B', 'back', 10),
-       ('A', 'upper', 30), ('A', 'smash', 32), ('A', 'wall', 28)]   # attacker, hit, damage
-VOICE = [(0.15, 'L0', 1.12), (4.25, 'L1', 1.1), (5.2, 'L2', 1.12), (6.05, 'L3', 1.12), (7.95, 'L4', 1.15),
-         (9.25, 'L5', 1.12), (10.3, 'L6', 1.12), (11.32, 'L7', 1.15), (12.95, 'L8', 1.0), (14.55, 'L9', 1.0)]
-WIN_T = 14.5
+VOICE = [(0.1, 'L0', 1.3), (3.65, 'N1', 1.15), (5.15, 'N2', 1.15), (7.4, 'N3', 1.2), (8.7, 'N4', 1.15), (10.8, 'N5', 1.15),
+         (12.1, 'N6', 1.15), (13.85, 'L8', 1.0), (15.1, 'L9', 1.0)]
+WIN_T = 15.05
+# damage: weighted by hit size; Blaze is out at the wall, Anvil survives on a sliver
+_w = {'A': 0.0, 'B': 0.0}
+for t_, s_, w_ in HITS:
+    if w_ in _w: _w[w_] += s_ ** 1.5
+DMG = [(w_, t_, (100.0 if w_ == 'A' else 78.0) * s_ ** 1.5 / _w[w_]) for t_, s_, w_ in HITS if w_ in _w]
 
 def hp(who, t):
     v = 100.0
-    for att, h, dmg in DMG:
-        if att != who and t >= HIT[h]:
-            v -= dmg * min(1, (t - HIT[h]) / 0.25)
+    for att, ht, dmg in DMG:
+        if att != who and t >= ht:
+            v -= dmg * min(1, (t - ht) / 0.2)
     return max(0.0, v)
 
 def lag_hp(who, t):  # white "recent damage" bar that drains after a delay
@@ -96,7 +106,7 @@ def overlay(ctx, t):
     text(ctx, 'ANVIL', W / 2 - 60, 250, 132, ANVIL_C, align='r', stroke=14, alpha=a, italic_skew=0.12)
     text(ctx, 'VS', W / 2, 238, 70, (1, 1, 1), stroke=10, alpha=a)
     text(ctx, 'BLAZE', W / 2 + 60, 250, 132, BLAZE_C, align='l', stroke=14, alpha=a, italic_skew=0.12)
-    text(ctx, 'hammer  vs  fists', W / 2, 330, 40, (0.8, 0.8, 0.85), face='Poppins', stroke=0, alpha=a * 0.9)
+    text(ctx, 'who wins?', W / 2, 330, 40, (0.8, 0.8, 0.85), face='Poppins', stroke=0, alpha=a * 0.9)
     # health bars just above the band
     yb = BAND_Y - 70
     for who, col, left in (('A', ANVIL_C, True), ('B', BLAZE_C, False)):
@@ -121,18 +131,21 @@ def overlay(ctx, t):
         if 0 <= age < life:
             u = min(1, age / 0.22); s = back_out(u)
             fade = 1 if age < life - 0.25 else (life - age) / 0.25
-            col = ANVIL_C if who == 'A' else BLAZE_C
+            col = ANVIL_C if who == 'A' else (BLAZE_C if who == 'B' else (1, 1, 1))
             cy = BAND_Y + BH + 150
             ctx.save(); ctx.translate(W / 2, cy); ctx.scale(s, s); ctx.translate(-W / 2, -cy)
             ctx.set_source_rgba(0.05, 0.05, 0.07, 0.85 * fade); rrect(ctx, 70, cy - 120, W - 140, 220, 26); ctx.fill()
             ctx.set_source_rgba(*col, fade); rrect(ctx, 70, cy - 120, 16, 220, 8); ctx.fill()
-            tag = ('ANVIL' if who == 'A' else 'BLAZE') + "'S MOVE"
+            tag = {'A': "ANVIL'S MOVE", 'B': "BLAZE'S MOVE", 'X': 'BOTH'}[who]
             text(ctx, tag, 120, cy - 70, 32, (0.75, 0.75, 0.8), face='Poppins', align='l', stroke=0, alpha=fade)
             text(ctx, name, 120, cy + 26, 84, col, align='l', stroke=10, alpha=fade, italic_skew=0.1)
             text(ctx, expl, 120, cy + 74, 32, (1, 1, 1), face='Poppins', align='l', stroke=0, alpha=fade)
             ctx.restore()
+    for it in INVERT:
+        if 0.0 <= t - it < 0.1:
+            text(ctx, 'IMPACT', W / 2, BAND_Y + BH - 30, 46, (1, 1, 1), face='Poppins', stroke=6)
     # K.O. stamp over the band at the wall slam
-    age = t - HIT['wall']
+    age = t - WALL_T
     if 0.05 <= age < 1.5:
         u = min(1, (age - 0.05) / 0.18); s = 2.2 - 1.2 * back_out(u)
         fade = 1 if age < 1.25 else (1.5 - age) / 0.25
@@ -181,6 +194,13 @@ def post_band(band, t):
         b = cv2.warpAffine(b, M2, (BW, BH), borderMode=cv2.BORDER_REPLICATE)
         band = cv2.merge([b, g, r])
     band = (band.astype(np.float32) * vig).astype(np.uint8)
+    for it in INVERT:
+        a = t - it
+        if 0.0 <= a < 0.1:
+            g = cv2.cvtColor(band, cv2.COLOR_BGR2GRAY)
+            g = cv2.normalize(g, None, 0, 255, cv2.NORM_MINMAX)
+            _, g = cv2.threshold(g, 150, 255, cv2.THRESH_BINARY)
+            band = cv2.cvtColor(255 - g, cv2.COLOR_GRAY2BGR)
     if fl_ > 0:
         band = cv2.addWeighted(band, 1 - fl_, np.full_like(band, 255), fl_, 0)
     return band
@@ -297,13 +317,11 @@ def audio(path):
         add(voice, announcer(name, tempo), at)
     vpk = np.abs(voice).max()
     voice *= 0.9 / vpk
-    power = {'slam': 0.9, 'kick': 0.5, 'spin': 0.6, 'p1': 0.25, 'p2': 0.25, 'p3': 0.3, 'back': 0.55, 'upper': 0.8,
-             'smash': 1.0, 'wall': 1.0, 'land': 0.6, 'drop': 0.25, 'down': 0.2}
-    for k, ht in HIT.items():
-        add(fx, thump(power[k]), ht)
-        if k in ('slam', 'wall', 'smash'):
+    for ht, sz, who in HITS:
+        add(fx, thump(min(1.0, 0.2 + 0.2 * sz)), ht)
+        if sz >= 4:
             add(fx, rumble(1.2), ht, 0.5)
-    for at, dur in ((3.85, 0.4), (6.15, 0.7), (9.95, 0.4), (11.3, 0.45)):   # soft swings
+    for at, dur in ((2.6, 0.35), (5.2, 0.15), (5.9, 0.5), (7.75, 0.3), (10.85, 0.2), (11.4, 0.3), (12.5, 0.3), (13.1, 0.25)):   # soft swings
         add(fx, swish(dur), at, 0.25)
     fx *= (0.5 * 0.9) / max(1e-6, np.abs(fx).max())      # SFX peaks stay at half the announcer's peak
     mus = music(total)[:n]
