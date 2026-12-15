@@ -2,10 +2,12 @@
 
 Series format: "In this town, every(body/pet/…) ___. Except mine/me." A wacky but logical story with a twist ending,
 told fast (a cut about every 1–1.5 s), about 20–30 s long, vertical 1080x1920, 30 fps.
-Style: SIMPLE BLOCKY people (the user's choice, Dec 2026 — like a classic block avatar): flat-colored box torso, box arms
-in the shirt color, box legs in the pants color, round head with a simple face, one chunky block of hair. `avatar()` draws this
-by default (`r15.STYLE = 'blocky'`); never switch back to the older detailed R15 look (`STYLE = 'r15'`).
-Keep it simple: flat colors, no extra detail on the bodies. Setting:
+Style: VOXEL CAST (the user's choice, Dec 2026, from their "voxel kit" style guide): Blockbench-style low-poly people and
+animals made of sharp, freely rotated blocks, every surface PIXEL-PAINTED (5-shade ramp, cool shadows, warm highlights, darker
+edges, lit top edges, one pixel size everywhere, patterns: fur, feather, scale, stripe, spots, plank, metal). Each design has
+one exaggerated feature (big hair, floppy ears, giant bunny ears, huge tail fan) and an expressive pixel face. NOT chibi.
+`engine/voxcast.py` draws them; `r15.avatar()` uses it by default (`r15.STYLE = 'voxel'`) and `blocks.dog/cat/fishbowl` use
+the voxel pets (`blocks.VOXEL_PETS = True`). Never switch back to the old 'blocky' or 'r15' looks. Setting:
 a floating-island block town (see the reference look under LOTS OF LIFE), busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
@@ -64,7 +66,14 @@ Design (on top of the LOTS OF LIFE rules):
 ## Files
 - `block.c` — the raymarching renderer (compile: `gcc -O3 -march=native -ffast-math -fopenmp block.c -o block -lm`).
 - `yarn3d.py` — Scene builder + `render_scene()` (set `yarn3d.RENDERER='block'`, `yarn3d.BLOOM=True`).
-- `r15.py` — `avatar()` (blocky people), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
+- `voxcast.py` — THE CAST. `person()` (hair styles messy/swoop/long/bun/buzz/spiky/curly; hats cap/beanie/tophat/chef/mail;
+  props phone/coin/sandwich/mic/balloon; moods smile/sad/shock/smug/angry), ready-made townspeople in `CAST` (narrator, mia,
+  granny, mailman, chef, mayor, teacher, skater, kid — use as `person(sc, pos, s, yaw, **CAST['mia'], mood=..., talk=...)`),
+  animals `dog cat bunny bird duck pig cow goldfish fishbowl` (all take talk/look/t). Give each episode at least one animal
+  (a pigeon flock, a dog on a leash, ducks at a pond, a cow at a farm stand...). New blocks: `Scene.vox(center, size, col,
+  pattern, accent)` / `Scene.vchain(...)` in yarn3d.py — use them for new voxel props so everything matches.
+- `sheet.py` — model sheets of the cast (`python3 sheet.py OUTDIR`).
+- `r15.py` — `avatar()` (now draws the voxel person), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
 - `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
 - `ep3.py` — the Kevin-the-rock episode: the TEMPLATE for new episodes (LINES, SPLIT, shot builders, crowd(), BUBBLES,

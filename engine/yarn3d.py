@@ -8,7 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 1080, 1920
 FPS = 15
 ELL, CAP, BOX, CYL = 0, 1, 2, 3
-WRAP, KNIT, FELT, PLASTIC, SPIRAL, FLAT, GRASS, SMOOTH, EMIT, STRIPE, DENIM, HAIR = range(12)
+WRAP, KNIT, FELT, PLASTIC, SPIRAL, FLAT, GRASS, SMOOTH, EMIT, STRIPE, DENIM, HAIR, PIXEL = range(13)
+PATTERNS = dict(plain=0, fur=1, feather=2, scale=3, plank=4, brick=5, stripe=6, metal=7, band=8, spots=9, ribs=10, tiles=11)
 
 
 def hexc(h):
@@ -61,6 +62,37 @@ class Scene:
         R = (np.eye(3) if R is None else R)
         s = self.S[-1]
         self.p.append((BOX, mat, hexc(col), freq / s, self._w(c), (round_ * s, 0, 0), np.array(half, float) * s, self.T[-1] @ R))
+
+    def vox(self, c, size, col, pattern='plain', accent=None, R=None, px=None, glow=False):
+        """Blockbench-style block: sharp box, size = FULL (x, y, z) extents in local units, snapped to whole
+        texture pixels; painted with the 5-shade pixel ramp + edge shading + pattern (see PATTERNS).
+        px = meters per texture pixel (default VOX_PX, the same everywhere in a scene)."""
+        px = px or VOX_PX
+        R = (np.eye(3) if R is None else R)
+        s = self.S[-1]
+        half = np.array([max(px, round(v / px) * px) / 2 for v in size], float)
+        pk = 0.0
+        if accent:
+            a = hexc(accent)
+            pk = float(int(round(a[0] * 255)) * 65536 + int(round(a[1] * 255)) * 256 + int(round(a[2] * 255)) + 1)
+        self.p.append((BOX, EMIT if glow else PIXEL, hexc(col), (1.0 / px) / s, self._w(c),
+                       (0.0, float(PATTERNS.get(pattern, 0)), pk), half * s, self.T[-1] @ R))
+
+    def vchain(self, pts, w0, w1, col, pattern='band', accent=None, depth=1.0, px=None):
+        """Tail / horn / ear / neck: tapering square blocks joined along points (each block's local y runs
+        along its segment)."""
+        n = len(pts) - 1
+        for i in range(n):
+            a, b = np.array(pts[i], float), np.array(pts[i + 1], float)
+            d = b - a; L = np.linalg.norm(d)
+            if L < 1e-6:
+                continue
+            yv = d / L
+            ref = np.array([0, 0, 1.0]) if abs(yv[2]) < 0.9 else np.array([1.0, 0, 0])
+            xv = np.cross(yv, ref); xv /= np.linalg.norm(xv); zv = np.cross(xv, yv)
+            w = w0 + (w1 - w0) * (i + 0.5) / n
+            self.vox(tuple((a + b) / 2), (w, L + w * 0.5, w * depth), col, pattern, accent,
+                     R=np.stack([xv, yv, zv], axis=1), px=px)
 
     def cyl(self, c, r, hh, col, mat=7, round_=0.05, R=None):
         R = (np.eye(3) if R is None else R)
@@ -134,6 +166,7 @@ def caption(ctx, text, y=200, size=60, alpha=1.0):
 
 # ---------------- render ----------------
 RENDERER = 'yarn'
+VOX_PX = 0.035
 BLOOM = False
 def ensure_binary():
     exe = os.path.join(HERE, RENDERER)

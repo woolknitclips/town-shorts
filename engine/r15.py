@@ -58,7 +58,8 @@ def hair_long(sc, hy, top, R, col, spiky=True):
                    (0.18 * math.cos(a), top + 0.3, 0.04 + 0.16 * math.sin(a)), 0.07, col, 0.02, mat=HAIR)
 
 
-STYLE = 'blocky'   # 'blocky' = simple classic block people (the user's chosen look); 'r15' = older detailed avatars
+STYLE = 'voxel'    # 'voxel' = Blockbench-style pixel-painted cast from voxcast.py (the user's chosen look, Dec 2026);
+                   # 'blocky' = older flat block people; 'r15' = older detailed avatars
 
 
 def blocky(sc, pos, s=1.0, yaw=0.0, skin=WHITE, shirt='#2f7fd6', pants='#2b3f5c', hat=None, mood='smile', talk=0.0,
@@ -123,7 +124,13 @@ def blocky(sc, pos, s=1.0, yaw=0.0, skin=WHITE, shirt='#2f7fd6', pants='#2b3f5c'
 def avatar(sc, pos, s=1.0, yaw=0.0, skin=WHITE, shirt='#2f7fd6', pants='#2b3f5c', hat=None, mood='smile', talk=0.0,
            arm=0.0, arm2=None, look=(0, 0), lid=0.0, walk=0.0, hair='#b5541e', hatcol=None, hold=0.0, swing=0.0,
            jacket=None, stripes=False, denim=True, shoes='#1a1a1a', sit=False, jump=0.0, glasses=False):
-    """Person on pos (feet), facing -z. ~2.3*s tall. Uses the blocky style unless STYLE == 'r15'."""
+    """Person on pos (feet), facing -z. ~2.3*s tall. STYLE picks the look (default: voxel cast)."""
+    if STYLE == 'voxel':
+        import voxcast
+        return voxcast.from_avatar(sc, pos, s, yaw, skin=skin, shirt=shirt, pants=pants, hat=hat, mood=mood, talk=talk,
+                                   arm=arm, arm2=arm2, look=look, lid=lid, walk=walk, hair=hair, hatcol=hatcol, hold=hold,
+                                   swing=swing, jacket=jacket, stripes=stripes, shoes=shoes, sit=sit, jump=jump,
+                                   glasses=glasses)
     if STYLE == 'blocky':
         return blocky(sc, pos, s, yaw, skin, shirt, pants, hat, mood, talk, arm, arm2, look, lid, walk, hair, hatcol, hold,
                       swing, jacket, stripes, denim, shoes, sit, jump, glasses)

@@ -93,7 +93,14 @@ def glasses(sc, head, s=1.0):
         sc.box((x + dx * s, y + 0.045 * s, z - 0.285 * s), (0.065 * s, 0.045 * s, 0.01 * s), '#111111', PLASTIC, round_=0.02 * s)
 
 
+VOXEL_PETS = True   # pets drawn by voxcast (the voxel cast) instead of the older smooth ones
+
+
 def cat(sc, pos, s=1.0, col='#f4f1ec', talk=0.0, mood='smug', look=(0, 0), lid=0.0, phones=False, t=0.0):
+    if VOXEL_PETS and not phones:
+        import voxcast
+        return voxcast.cat(sc, pos, s * 0.75, 0.0, fur=col, stripes=voxcast.shade(col, 0.72), talk=talk, look=look,
+                           mood=mood, t=t, lid=max(lid, 0.15))
     sc.push(pos, None, s)
     sc.box((0, 0.28, 0.12), (0.22, 0.2, 0.32), col, SMOOTH, round_=0.08)
     for x in (-0.13, 0.13):
@@ -114,6 +121,10 @@ def cat(sc, pos, s=1.0, col='#f4f1ec', talk=0.0, mood='smug', look=(0, 0), lid=0
 
 
 def dog(sc, pos, s=1.0, col='#c98a4b', talk=0.0, mood='smile', look=(0, 0), t=0.0):
+    if VOXEL_PETS:
+        import voxcast
+        return voxcast.dog(sc, pos, s * 0.72, 0.0, fur=col, ear=voxcast.shade(col, 0.62), talk=talk, look=look,
+                           mood=mood, t=t)
     sc.push(pos, None, s)
     sc.box((0, 0.32, 0.12), (0.24, 0.22, 0.34), col, SMOOTH, round_=0.08)
     for x in (-0.14, 0.14):
@@ -132,6 +143,10 @@ def dog(sc, pos, s=1.0, col='#c98a4b', talk=0.0, mood='smile', look=(0, 0), t=0.
 
 
 def fishbowl(sc, pos, s=1.0, talk=0.0, t=0.0, look=(0, 0), shake=0.0):
+    if VOXEL_PETS:
+        import voxcast
+        return voxcast.fishbowl(sc, (pos[0] + shake * math.sin(t * 40) * 0.03, pos[1], pos[2]), s, talk=talk, t=t,
+                                look=look)
     sc.push(pos, None, s)
     sc.sph((0, 0.3, 0), 0.3, '#8fd3f5', PLASTIC)
     sc.cap((0, 0.56, 0), (0, 0.6, 0), 0.2, '#d8f1fb', mat=PLASTIC)

@@ -19,11 +19,12 @@ static inline float clampf(float x, float a, float b) { return x < a ? a : x > b
 static inline float mixf(float a, float b, float t) { return a + (b - a) * t; }
 
 enum { ELL = 0, CAP = 1, BOX = 2, CYL = 3 };
-enum { WRAP = 0, KNIT = 1, FELT = 2, PLASTIC = 3, SPIRAL = 4, FLAT = 5, GRASS = 6, SMOOTH = 7, EMIT = 8, STRIPE = 9, DENIM = 10, HAIR = 11 };
+enum { WRAP = 0, KNIT = 1, FELT = 2, PLASTIC = 3, SPIRAL = 4, FLAT = 5, GRASS = 6, SMOOTH = 7, EMIT = 8, STRIPE = 9, DENIM = 10, HAIR = 11, PIXEL = 12 };
 
 typedef struct {
     int type, mat;
-    v3 col;
+    v3 col, srgb, acc;
+    int hasacc;
     float freq;
     v3 a, b, r;
     float R[9];          // local->world columns: R[0..2]=X axis, [3..5]=Y, [6..8]=Z
@@ -147,6 +148,111 @@ static v3 background(float sx, float sy) {
     return mul(c, f * g);
 }
 
+static inline float hashi(int a, int b, int c) {
+    unsigned int h = (unsigned)a * 374761393u + (unsigned)b * 668265263u + (unsigned)c * 2147483647u;
+    h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+    return (h & 0xffffff) / 16777216.0f;
+}
+/* Blockbench-style 5-shade ramp: cool darker shadows -> warm lighter highlights (sRGB in, linear out) */
+static v3 ramp5(v3 b, int idx) {
+    float k = -1.0f + 0.5f * idx;
+    v3 c;
+    if (k < 0) {
+        float t = -k;
+        c = mul(b, 1 - 0.45f * t);
+        float m = (c.x + c.y + c.z) / 3.0f;
+        v3 cool = V(m * 0.78f, m * 0.84f, m * 1.30f);
+        c = add(mul(c, 1 - 0.2f * t), mul(cool, 0.2f * t));
+    } else {
+        c = add(b, mul(sub(V(1.0f, 0.98f, 0.93f), b), 0.34f * k));
+    }
+    c = V(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1));
+    return V(powf(c.x, 2.2f), powf(c.y, 2.2f), powf(c.z, 2.2f));
+}
+/* pattern offsets copied from the voxel kit: 0 plain 1 fur 2 feather 3 scale 4 plank 5 brick
+   6 stripe(acc) 7 metal 8 band(acc) 9 spots(acc) 10 ribs 11 tiles */
+static float pix_pattern(int pat, int I, int J, int W, int H, int seed, int *acc) {
+    float off = 0; *acc = 0;
+    if (pat == 1) {
+        if (I % 3 == 0 && (J + I * 2) % 5 < 3) off -= 1.0f;
+        if (I % 3 == 1 && (J + I) % 5 == 0) off += 1.0f;
+    } else if (pat == 2) {
+        int row = J / 7, jj = J % 7, ii = (I + (row % 2) * 2) % 5;
+        if (jj == 0 && (ii == 0 || ii == 4)) off -= 1.8f;
+        if (jj == 1 && ii == 0) off -= 1.3f;
+        if (ii == 0 && jj >= 2) off -= 0.75f;
+        if (jj == 6) off -= 0.6f;
+        if (ii == 2 && jj >= 1 && jj <= 4) off += 0.6f;
+        if (jj == 1 && ii == 3) off += 1.0f;
+    } else if (pat == 3) {
+        int row = J / 4, ii = (I + (row % 2) * 3) % 6, jj = J % 4;
+        if (jj == 0 && ii >= 1 && ii <= 4) off -= 1.1f;
+        if (jj == 1 && (ii == 0 || ii == 5)) off -= 1.0f;
+        if (jj == 3 && (ii == 2 || ii == 3)) off += 0.9f;
+    } else if (pat == 4) {
+        if (I % 5 == 0) off -= 1.3f;
+        if ((J * 7 + I / 5 * 3) % 11 == 0) off -= 0.7f;
+    } else if (pat == 5) {
+        int row = J / 4, ii = (I + (row % 2) * 4) % 8;
+        if (J % 4 == 0 || ii == 0) off -= 1.6f;
+        if (J % 4 == 3 && ii == 1) off += 0.8f;
+    } else if (pat == 6) {
+        *acc = (J % 4) < 2;
+    } else if (pat == 7) {
+        if ((I + J) % 9 == 0) off += 0.9f;
+        if ((I + J) % 9 == 1) off += 0.5f;
+        if (hashi(I, J, seed + 7) < 0.02f) off += 1.4f;
+        if ((I == 1 || I == W - 2) && (J == 1 || J == H - 2) && W > 5 && H > 5) off += 2.2f;
+    } else if (pat == 8) {
+        *acc = (J % 6) < 2; if (J % 6 == 1) off += 0.8f;
+    } else if (pat == 9) {
+        float c = hashi(I / 4, J / 4, seed) * 0.6f + hashi((I + 2) / 4, (J + 1) / 4, seed + 3) * 0.4f;
+        *acc = c > 0.62f;
+    } else if (pat == 10) {
+        if (I % 4 == 0) off -= 1.3f;
+        if (I % 4 == 1) off += 0.6f;
+    } else if (pat == 11) {
+        int ii = I % 4, jj = J % 5;
+        if (ii == 0) off -= 1.7f; if (ii == 1) off += 0.7f; if (ii == 3) off -= 0.5f;
+        if (jj == 0) off -= 1.0f; if (jj == 1 && ii == 1) off += 0.6f;
+    }
+    return off;
+}
+static v3 pixel_paint(const Prim *pr, int pid, v3 q) {
+    float ppm = pr->freq;
+    int pat = (int)(pr->b.y + 0.5f);
+    float u, v, ru, rv; int face; int top = 0;
+    if (pr->type == BOX) {
+        float ax = fabsf(q.x) / pr->r.x, ay = fabsf(q.y) / pr->r.y, az = fabsf(q.z) / pr->r.z;
+        if (ax >= ay && ax >= az) { u = q.z; v = q.y; ru = pr->r.z; rv = pr->r.y; face = q.x > 0 ? 0 : 1; }
+        else if (az >= ay) { u = q.x; v = q.y; ru = pr->r.x; rv = pr->r.y; face = q.z > 0 ? 2 : 3; }
+        else { u = q.x; v = q.z; ru = pr->r.x; rv = pr->r.z; face = q.y > 0 ? 4 : 5; top = q.y > 0 ? 1 : -1; }
+    } else {
+        u = q.x + q.z; v = q.y; ru = rv = 10.0f; face = 6;
+    }
+    int Nu = (int)fmaxf(1.0f, roundf(2 * ru * ppm)), Nv = (int)fmaxf(1.0f, roundf(2 * rv * ppm));
+    int iu = (int)floorf((u + ru) * ppm), iv = (int)floorf((v + rv) * ppm);
+    if (iu < 0) iu = 0; if (iv < 0) iv = 0; if (iu >= Nu) iu = Nu - 1; if (iv >= Nv) iv = Nv - 1;
+    float calm = (pat == 1 || pat == 2 || pat == 3 || pat == 7 || pat == 11) ? 0.45f : 1.0f;
+    int seed = pid * 13 + face;
+    float co = hashi(iu / 3, iv / 3, seed);
+    float sh = 2.0f + (co - 0.5f) * 0.9f * calm + (hashi(iu, iv, seed + 101) - 0.5f) * 0.55f * calm;
+    int acc = 0;
+    sh += pix_pattern(pat, iu, iv, Nu, Nv, seed, &acc);
+    if (pr->type == BOX && Nu >= 3 && Nv >= 3) {
+        if (top == 0) {
+            if (iv == Nv - 1) sh += 1.4f; else if (iv == 0) sh -= 1.8f; else if (iu == 0 || iu == Nu - 1) sh -= 1.2f;
+        } else if (top > 0) {
+            if (iu == 0 || iu == Nu - 1 || iv == 0 || iv == Nv - 1) sh += 1.0f;
+        } else {
+            sh -= 1.0f;
+        }
+    }
+    int idx = (int)rintf(sh); if (idx < 0) idx = 0; if (idx > 4) idx = 4;
+    if (acc && pr->hasacc) { int i2 = idx + 1 > 4 ? 4 : idx + 1; return ramp5(pr->acc, i2); }
+    return ramp5(pr->srgb, idx);
+}
+
 static v3 shade(v3 ro, v3 rd, float sx, float sy) {
     int cand[MAXP];
     int nc = gather(ro, rd, 80.0f, cand);
@@ -227,6 +333,9 @@ static v3 shade(v3 ro, v3 rd, float sx, float sy) {
     } else if (pr->mat == HAIR) {
         float st = sinf(q.x * 90.0f + 3.0f * sinf(q.y * 20.0f)) * 0.5f + 0.5f;
         bright = 0.85f + 0.25f * st; spec = 0.35f; fuzz = 0.05f;
+    } else if (pr->mat == PIXEL) {
+        base = pixel_paint(pr, id, q);
+        spec = 0.08f; fuzz = 0.0f;
     } else if (pr->mat == EMIT) {
         return pr->col;
     } else { fuzz = 0.05f; }
@@ -283,7 +392,14 @@ int main(int argc, char **argv) {
             fscanf(f, "%f %f %f %f %f %f %f %f %f", &p->a.x, &p->a.y, &p->a.z, &p->b.x, &p->b.y, &p->b.z, &p->r.x, &p->r.y, &p->r.z);
             for (int k = 0; k < 9; k++) fscanf(f, "%f", &p->R[k]);
             // linearize colour (sRGB-ish)
+            p->srgb = p->col;
             p->col = V(powf(p->col.x, 2.2f), powf(p->col.y, 2.2f), powf(p->col.z, 2.2f));
+            p->hasacc = 0;
+            if (p->mat == PIXEL && p->type == BOX && p->b.z > 0.5f) {
+                int pk = (int)(p->b.z + 0.5f) - 1;
+                p->acc = V(((pk >> 16) & 255) / 255.0f, ((pk >> 8) & 255) / 255.0f, (pk & 255) / 255.0f);
+                p->hasacc = 1;
+            }
             if (p->type == ELL) { p->bc = p->a; p->br = fmaxf(p->r.x, fmaxf(p->r.y, p->r.z)); }
             else if (p->type == CAP) { p->bc = mul(add(p->a, p->b), 0.5f); p->br = len(sub(p->b, p->a)) * 0.5f + fmaxf(p->r.x, p->r.y); }
             else if (p->type == CYL) { p->bc = p->a; p->br = sqrtf(p->r.x * p->r.x + p->r.y * p->r.y); }
