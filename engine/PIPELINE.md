@@ -2,12 +2,16 @@
 
 Series format: "In this town, every(body/pet/…) ___. Except mine/me." A wacky but logical story with a twist ending,
 told fast (a cut about every 1–1.5 s), about 20–30 s long, vertical 1080x1920, 30 fps.
-Style: VOXEL CAST (the user's choice, Dec 2026, from their "voxel kit" style guide): Blockbench-style low-poly people and
-animals made of sharp, freely rotated blocks, every surface PIXEL-PAINTED (5-shade ramp, cool shadows, warm highlights, darker
-edges, lit top edges, one pixel size everywhere, patterns: fur, feather, scale, stripe, spots, plank, metal). Each design has
-one exaggerated feature (big hair, floppy ears, giant bunny ears, huge tail fan) and an expressive pixel face. NOT chibi.
-`engine/voxcast.py` draws them; `r15.avatar()` uses it by default (`r15.STYLE = 'voxel'`) and `blocks.dog/cat/fishbowl` use
-the voxel pets (`blocks.VOXEL_PETS = True`). Never switch back to the old 'blocky' or 'r15' looks. Setting:
+Style: MIXED BLOCK + VOXEL (the user's choice, Dec 2026): people have the classic simple block-avatar shape (wide torso,
+one-block arms and legs, cube head, chunky hair, simple face with two tall eyes and a simple mouth) drawn with clean voxel
+shading (darker edges, lit top edges, pixel-painted hair). Animals and props use the voxel kit (pixel-painted blocks with
+fur/feather/spot patterns, one exaggerated feature, expressive pixel faces, not chibi). The town matches: a wide tree-lined
+boulevard with a planted median, curbs, crosswalks and black lamp posts, and small suburban houses with porches, shutters,
+chimneys and picket fences. `engine/voxcast.py` draws the cast; `r15.avatar()` uses it (`r15.STYLE = 'voxel'`) and
+`blocks.dog/cat/fishbowl` use the voxel pets. `blocks.suburb()` draws the town. Never switch back to older looks.
+LIP-SYNC (user request): talking characters' mouths follow the real narration voice. In shot builders use `speak(t)`
+(from the template's `lipsync()` + `shot_off()`) as `talk=` for whoever is talking in that shot; never `tk(t)` flapping
+for speech (tk is only for laughing). Setting:
 a floating-island block town (see the reference look under LOTS OF LIFE), busy suburb (cars, benches, kids jumping, balloons, birds, crowds with pets), word-by-word captions,
 white chat bubbles for talking characters. Original characters only — never characters from shows or games.
 
@@ -40,7 +44,14 @@ Design (on top of the LOTS OF LIFE rules):
 - SOUND EFFECTS (user request, Dec 2026): only small, fun effects — pops, soft boings, light coin clinks/dings, phone blips,
   crickets, quiet crowd laughs. NEVER use loud hits: no `boom()`, no big stings, no loud cheers or rimshots. Every SFX must sit
   at or below the narration level (crowd sounds at gain ~0.15–0.2, coin showers ~0.3–0.4). Check the loudest SFX moment is
-  no louder than plain speech before publishing. Use `post5.py`'s `audio()` (pop, soft_boing) as the template.
+  no louder than plain speech before publishing. Use `post6.py`'s `audio()` (pop, soft_boing, ding, blip) as the template.
+
+## STREET LAYOUT (blocks.py constants — use them, never old hard-coded z values)
+- `FRONT_Z = -1.9`: front sidewalk (camera side) — main characters stand here at y = 0.12.
+- Road from z -1.38 to 3.38 with a planted median at `ROAD_C = 1.0`; cars/buses drive in `LANES = (-0.3, 2.3)`.
+- `BACK_Z = 4.25`: back sidewalk (crowds, benches, mailboxes); `YARD_Z` = front yards (kids, balloons); houses at z ~8.6.
+- A storefront or job board belongs on the FRONT sidewalk edge (z ≈ -1.6, facing the camera) or behind the back sidewalk
+  (z ≥ 4.7); never in the road. Stages / town-hall scenes use `suburb(sc, t, seed, plaza=True)` (paved square for |x| < 4.5).
 
 ## LOTS OF LIFE (the user's top request — check every shot against this)
 - Every outdoor shot uses `suburb_l(...)` / `town_life(...)` AND a `crowd(...)`: cars driving by, people walking with dogs
@@ -76,10 +87,13 @@ Design (on top of the LOTS OF LIFE rules):
 - `r15.py` — `avatar()` (now draws the voxel person), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
 - `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
-- `ep3.py` — the Kevin-the-rock episode: the TEMPLATE for new episodes (LINES, SPLIT, shot builders, crowd(), BUBBLES,
-  word captions, beat + whooshes). `python3 ep3.py stills 270` makes a contact sheet; `SPP=1 python3 ep3.py render` renders.
-- `post.py` / `post5.py` — engagement pass: hook title, zoom punches, shake, flash, SFX. Copy `post5.py` (small, quiet SFX only —
-  never boom/sting/loud cheer).
+- `ep6.py` — the TEMPLATE for new episodes (mixed style, new street layout, lip-sync, voxel props: bus, bank, newsroom,
+  farm, town hall, job board, signs). It holds a SAMPLE story (Peanut the pig, not posted) — never reuse its premise or
+  lines; copy the file and replace LINES, SPLIT, the cast dicts, shot builders and STICKERS.
+  `python3 ep6.py stills 300` makes a contact sheet; `SPP=1 python3 ep6.py render` renders. Older ep3/ep4/ep5 files use
+  the old street and look — do not copy them.
+- `post6.py` — engagement pass (hook title, zoom punches, shake, flash, small quiet SFX). Copy it for each episode and
+  update its events and HOOK (never boom/sting/loud cheer).
 
 ## Voice
 Kokoro voice "af_heart" (the user's choice, "Voice sample A"), speed 1.15, pitched up 2 semitones — all done by
@@ -93,8 +107,8 @@ VoiceStudio is no longer used.
 ## Steps per episode
 1. Write a NEW random story (never reuse a premise; check `episodes/log.md`). ~13 short lines.
 2. Generate the voice lines with `engine/voice.py` into `EPDIR/vo2/p{i}.wav`.
-3. Copy `ep3.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
-4. Render (`SPP=1`, 576x1024 upscaled), then `post.py` (update its events to the new lines).
+3. Copy `ep6.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.
+4. Render (`SPP=1`, 576x1024 upscaled), then your copy of `post6.py` (update its events to the new lines).
 5. Save to `episodes/NNN Title.mp4`, append to `episodes/log.md`.
 6. Publish: put the mp4 at a public URL (GitHub repo), then Windsor.ai:
    - YouTube via the Blotato MCP connector (Windsor's YouTube upload hit a daily limit — do not use Windsor):

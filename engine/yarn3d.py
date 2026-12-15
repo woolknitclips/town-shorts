@@ -9,7 +9,7 @@ W, H = 1080, 1920
 FPS = 15
 ELL, CAP, BOX, CYL = 0, 1, 2, 3
 WRAP, KNIT, FELT, PLASTIC, SPIRAL, FLAT, GRASS, SMOOTH, EMIT, STRIPE, DENIM, HAIR, PIXEL = range(13)
-PATTERNS = dict(plain=0, fur=1, feather=2, scale=3, plank=4, brick=5, stripe=6, metal=7, band=8, spots=9, ribs=10, tiles=11)
+PATTERNS = dict(plain=0, fur=1, feather=2, scale=3, plank=4, brick=5, stripe=6, metal=7, band=8, spots=9, ribs=10, tiles=11, clean=12)
 
 
 def hexc(h):

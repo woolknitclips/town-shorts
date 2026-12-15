@@ -208,55 +208,131 @@ def island(sc, G='#24661f'):
                    R=rotm(rng.uniform(-0.4, 0.4), 0, rng.uniform(-0.1, 0.1))); k += 1
 
 
-def suburb(sc, t=0.0, seed=0):
-    """Simple blocky Roblox-style town (the user's reference): flat dark-green grass, light grey road and paths,
-    small brightly painted houses with white roofs and white-framed windows, round dark-green trees,
-    and brown blocky cliffs around the edge of the town."""
-    G = '#24661f'
-    island(sc, G)
-    sc.box((0, 0.005, 0.0), (IX, 0.02, 1.6), '#b9bcc0', SMOOTH, round_=0.0)          # light grey road
-    for x in np.arange(-IX + 1, IX, 3.0):
-        sc.box((x, 0.03, 0.0), (0.7, 0.003, 0.06), '#f4f4f4', SMOOTH, round_=0.0)
-    for zc in (-1.9, 1.9):
-        sc.box((0, 0.06, zc), (IX, 0.06, 0.3), '#dcdcd8', SMOOTH, round_=0.01)        # pale sidewalks
-    walls = ['#e2786a', '#f2df4f', '#9fd0ef', '#f2832b', '#a99be6', '#c43c3c', '#cf8f86']
+# Street layout (mixed block/voxel town, Dec 2026). Characters stand on the FRONT sidewalk (z = FRONT_Z, y = 0.12).
+FRONT_Z = -1.9          # front sidewalk centre (camera side)
+ROAD_Z0, ROAD_Z1 = -1.38, 3.38   # wide two-way boulevard with a planted median
+ROAD_C = 1.0            # median centre
+LANES = (-0.3, 2.3)     # car lanes: toward +x on the front lane, toward -x on the back lane
+BACK_Z = 4.25           # back sidewalk centre
+YARD_Z = (5.3, 6.0, 6.7)
+HOUSE_Z = 8.6           # front-row houses (front wall at z = 7.4)
+PASTEL = ['#9fc5e8', '#f6d77a', '#f4b6a6', '#b8d8a8', '#d9c2ea', '#f2efe6', '#f2c49b', '#a8d8d0']
+ROOFS = ['#5a4a6a', '#7a3b2e', '#3e5a6e', '#4a4a52', '#6b4a3a', '#2f5a4a']
+
+
+def _v(sc, c, size, col, pat='clean', acc=None, R=None, glow=False):
+    sc.vox(c, size, col, pat, acc, R=R, glow=glow)
+
+
+def vtree(sc, x, z, s=1.0, k=0):
+    _v(sc, (x, 0.55 * s, z), (0.24 * s, 1.1 * s, 0.24 * s), '#6b4226', 'plank')
+    g = ['#3f8f3a', '#2f7a34', '#4a9a3c'][k % 3]
+    _v(sc, (x, 1.55 * s, z), (1.2 * s, 1.0 * s, 1.2 * s), g, 'fur')
+    _v(sc, (x + 0.08 * s, 2.2 * s, z - 0.05 * s), (0.75 * s, 0.45 * s, 0.75 * s), g, 'fur')
+
+
+def street_lamp(sc, x, z):
+    """elegant black lamp post with a glowing lantern."""
+    _v(sc, (x, 0.12, z), (0.3, 0.24, 0.3), '#2a2a30', 'metal')
+    _v(sc, (x, 1.4, z), (0.1, 2.4, 0.1), '#2a2a30', 'metal')
+    _v(sc, (x, 2.62, z), (0.26, 0.05, 0.26), '#2a2a30', 'metal')
+    _v(sc, (x, 2.8, z), (0.2, 0.3, 0.2), '#fff1c0', glow=True)
+    _v(sc, (x, 2.98, z), (0.3, 0.06, 0.3), '#2a2a30', 'metal')
+    _v(sc, (x, 3.06, z), (0.08, 0.1, 0.08), '#2a2a30', 'metal')
+
+
+def vhouse(sc, x, z, k=0, s=1.0, porch=True):
+    """small suburban house facing the street (-z): siding, gable roof, porch, shutters, chimney, picket fence."""
+    wall, roof = PASTEL[k % len(PASTEL)], ROOFS[(k * 3 + 1) % len(ROOFS)]
+    W2, D2, Hh = 1.3 * s, 1.2 * s, 1.7 * s
+    _v(sc, (x, 0.12, z), (2 * W2 + 0.1, 0.24, 2 * D2 + 0.1), '#b8b0a4', 'brick', '#a49a8e')       # foundation
+    _v(sc, (x, 0.24 + Hh / 2, z), (2 * W2, Hh, 2 * D2), wall, 'plank')                            # siding
+    top = 0.24 + Hh
+    for j in range(3):                                                                             # gable steps
+        f = 1 - (j + 0.5) / 3.2
+        _v(sc, (x, top + 0.2 * j + 0.1, z), (2 * W2 - 0.02, 0.2, 2 * D2 * f), wall, 'plank')
+    for sgn in (-1, 1):                                                                            # roof slabs
+        _v(sc, (x, top + 0.38, z + sgn * D2 * 0.52), (2 * W2 + 0.3, 0.12, D2 * 1.25), roof, 'tiles',
+           R=rotm(0, sgn * 0.52, 0))
+    _v(sc, (x, top + 0.73, z), (2 * W2 + 0.32, 0.1, 0.14), roof, 'clean')                          # ridge
+    _v(sc, (x + 0.75 * s, top + 0.75, z + 0.35), (0.3, 0.8, 0.3), '#a0523a', 'brick', '#8a4430')   # chimney
+    zf = z - D2
+    dx = -0.45 * s if k % 2 else 0.45 * s
+    _v(sc, (x + dx, 0.24 + 0.55, zf - 0.02), (0.5, 1.1, 0.04), '#f4f2ec')                          # door frame
+    _v(sc, (x + dx, 0.24 + 0.52, zf - 0.04), (0.38, 1.0, 0.03), ['#c0392b', '#2f5a7a', '#2f6a3a', '#6b4226'][k % 4], 'plank')
+    _v(sc, (x + dx + 0.12, 0.8, zf - 0.065), (0.05, 0.05, 0.02), '#f4c430', 'metal')
+    for wx in (-dx * 0.95,) + ((dx * 2.3,) if s > 0.95 else ()):
+        if abs(wx) > W2 - 0.25:
+            continue
+        _v(sc, (x + wx, 1.15, zf - 0.02), (0.62, 0.56, 0.04), '#f4f2ec')                           # window
+        _v(sc, (x + wx, 1.15, zf - 0.04), (0.5, 0.44, 0.02), '#8fc3e6', 'clean')
+        _v(sc, (x + wx, 1.15, zf - 0.05), (0.04, 0.44, 0.01), '#f4f2ec')
+        for sx in (-1, 1):
+            _v(sc, (x + wx + sx * 0.4, 1.15, zf - 0.03), (0.16, 0.58, 0.03), roof, 'ribs')       # shutters
+        _v(sc, (x + wx, 0.8, zf - 0.12), (0.64, 0.14, 0.18), '#8a5a33', 'plank')                  # flower box
+        for fx in (-0.2, 0.0, 0.2):
+            _v(sc, (x + wx + fx, 0.92, zf - 0.12), (0.12, 0.12, 0.12), ['#ff4d6d', '#ffd23f', '#ffffff'][int(fx * 10) % 3], 'clean')
+    _v(sc, (x - dx * 0.2, top - 0.35, zf - 0.02), (0.44, 0.34, 0.04), '#f4f2ec')                    # upstairs window
+    _v(sc, (x - dx * 0.2, top - 0.35, zf - 0.04), (0.34, 0.24, 0.02), '#8fc3e6')
+    if porch:
+        _v(sc, (x + dx, 0.18, zf - 0.4), (1.1, 0.12, 0.8), '#d8d2c6', 'plank')                     # porch floor
+        _v(sc, (x + dx, 1.45, zf - 0.45), (1.3, 0.08, 0.95), roof, 'tiles')                        # porch roof
+        for sx in (-0.5, 0.5):
+            _v(sc, (x + dx + sx, 0.8, zf - 0.8), (0.09, 1.2, 0.09), '#f4f2ec')
+    zs = BACK_Z + 0.4
+    _v(sc, (x + dx, 0.015, (zf - 0.8 + zs) / 2), (0.55, 0.02, zf - 0.8 - zs), '#d8d2c6', 'tiles')   # front path
+    for side in (-1, 1):                                                                           # picket fence
+        fx0, fx1 = (x + dx + 0.4, x + 2.2 * s) if side > 0 else (x - 2.2 * s, x + dx - 0.4)
+        if fx1 - fx0 > 0.2:
+            _v(sc, ((fx0 + fx1) / 2, 0.3, zs + 0.15), (fx1 - fx0, 0.5, 0.05), '#f4f2ec', 'ribs')
+            _v(sc, ((fx0 + fx1) / 2, 0.4, zs + 0.13), (fx1 - fx0, 0.07, 0.03), '#f4f2ec')
+    for sx in (-1, 1):                                                                             # bushes
+        _v(sc, (x + dx + sx * 0.95, 0.28, zf - 0.35), (0.5, 0.5, 0.45), '#3f8f3a', 'fur')
+
+
+def suburb(sc, t=0.0, seed=0, plaza=False):
+    """Mixed block/voxel suburb: a wide boulevard (granite curbs, white edge lines, planted median with small trees,
+    crosswalks), paver sidewalks, a tree lawn with black lamp posts, and small suburban houses with porches and
+    picket fences. plaza=True paves the middle (|x| < 4.5) as a town square (for stages / town-hall scenes)."""
+    island(sc, '#2f7a2a')
+    _v(sc, (0, 0.01, (ROAD_Z0 + ROAD_Z1) / 2), (2 * IX, 0.02, ROAD_Z1 - ROAD_Z0), '#4e515a', 'clean')   # asphalt
+    for zc, sgn in ((ROAD_Z0, -1), (ROAD_Z1, 1)):
+        _v(sc, (0, 0.06, zc + sgn * 0.06), (2 * IX, 0.12, 0.12), '#c9c9c4', 'clean')                    # curbs
+        _v(sc, (0, 0.022, zc - sgn * 0.18), (2 * IX, 0.004, 0.06), '#f4f4f0', 'clean')                 # edge lines
+    _v(sc, (0, 0.12 / 2, FRONT_Z), (2 * IX, 0.12, 0.84), '#cdc7bc', 'clean')                            # front sidewalk
+    _v(sc, (0, 0.12 / 2, BACK_Z), (2 * IX, 0.12, 0.7), '#cdc7bc', 'clean')                              # back sidewalk
+    mx = [x for x in np.arange(-IX + 1, IX, 5.2)]
+    if plaza:
+        _v(sc, (0, 0.03, (ROAD_Z0 + ROAD_Z1) / 2), (9.0, 0.04, ROAD_Z1 - ROAD_Z0 + 0.3), '#d9cfc0', 'tiles')
+        for side in (-1, 1):
+            _v(sc, (side * (IX + 4.5) / 2, 0.08, ROAD_C), ((IX - 4.5), 0.16, 0.5), '#c9c9c4', 'clean')     # median curb
+            _v(sc, (side * (IX + 4.5) / 2, 0.2, ROAD_C), ((IX - 4.5) - 0.2, 0.1, 0.36), '#4a9a3c', 'fur')
+    else:
+        _v(sc, (0, 0.08, ROAD_C), (2 * IX, 0.16, 0.5), '#c9c9c4', 'clean')                              # median
+        _v(sc, (0, 0.2, ROAD_C), (2 * IX - 0.2, 0.1, 0.36), '#4a9a3c', 'fur')
+    for k, x in enumerate(mx):
+        if plaza and abs(x) < 5.0:
+            continue
+        _v(sc, (x, 0.3, ROAD_C), (0.4, 0.2, 0.3), ['#ff4d6d', '#ffd23f', '#b06cff'][k % 3], 'clean')    # median flowers
+        if k % 2 == 0:
+            vtree(sc, x + 2.6, ROAD_C, 0.7, k)
+    for cx in (-9.5, 8.5):                                                                              # crosswalks
+        for j in range(7):
+            _v(sc, (cx, 0.024, ROAD_Z0 + 0.35 + j * 0.62), (1.4, 0.004, 0.32), '#f4f4f0', 'clean')
+    for k, x in enumerate(np.arange(-15.6, 16, 5.2)):                                                   # tree lawn: trees + lamps
+        vtree(sc, x, 3.7, 1.0, k + seed)
+        street_lamp(sc, x + 2.6, 3.7)
+    for x in (-6.5, 6.5):
+        street_lamp(sc, x, -2.55)
     rng = np.random.default_rng(seed)
-    for i, x in enumerate(np.arange(-15, 16, 5.2)):
-        w, h, z = 1.6, 1.2 + rng.uniform(0, 0.4), 7.0 + rng.uniform(-0.4, 0.8)
-        col = walls[(i + seed) % len(walls)]
-        sc.box((x, h, z), (w, h, 1.5), col, SMOOTH, round_=0.01)
-        sc.box((x, 2 * h + 0.5, z), (w * 0.8, w * 0.8, 1.65), '#ececec', SMOOTH, round_=0.02, R=rotm(0, 0, math.pi / 4))  # white roof
-        sc.box((x, 2 * h + 0.02, z - 1.5), (w + 0.12, 0.05, 0.12), '#ececec', SMOOTH, round_=0.01)
-        for wx in (-0.95, 0.95):
-            for wy in (0.85, 2.0):
-                if wy > 2 * h - 0.35:
-                    continue
-                sc.box((wx + x, wy, z - 1.5), (0.33, 0.28, 0.03), '#ffffff', SMOOTH, round_=0.01)        # white frame
-                sc.box((wx + x, wy, z - 1.53), (0.25, 0.2, 0.01), '#8fc3e6', PLASTIC, round_=0.005)
-        sc.box((x, 0.55, z - 1.51), (0.3, 0.55, 0.04), '#ffffff', SMOOTH, round_=0.01)                # door
-        sc.box((x, 0.5, z - 1.55), (0.22, 0.47, 0.02), '#7a4a2b', SMOOTH, round_=0.01)
-        sc.box((x, 0.08, z - 1.85), (0.45, 0.08, 0.3), '#d0d0d0', SMOOTH, round_=0.01)                 # step
-        sc.box((x, 0.012, (z - 2.15 + 2.2) / 2), (0.32, 0.01, (z - 2.15 - 2.2) / 2), '#cfcfcf', SMOOTH, round_=0.0)  # path
-        if i % 2:
-            for fx in np.arange(x + 1.9, x + 3.3, 0.35):                                               # dark fence
-                sc.box((fx, 0.3, 3.4), (0.04, 0.3, 0.04), '#3a3a3a', SMOOTH, round_=0.01)
-            sc.box((x + 2.6, 0.45, 3.4), (0.75, 0.03, 0.03), '#3a3a3a', SMOOTH, round_=0.01)
-    for i, x in enumerate(np.arange(-12.4, 13, 5.2)):                                                   # back row
-        w, h, z = 1.4, 1.0 + rng.uniform(0, 0.4), 13.5 + rng.uniform(-0.5, 1.0)
-        sc.box((x, h, z), (w, h, 1.3), walls[(i + seed + 3) % len(walls)], SMOOTH, round_=0.01)
-        sc.box((x, 2 * h + 0.45, z), (w * 0.8, w * 0.8, 1.45), '#ececec', SMOOTH, round_=0.02, R=rotm(0, 0, math.pi / 4))
-        for wx in (-0.8, 0.8):
-            sc.box((x + wx, 0.9, z - 1.31), (0.28, 0.24, 0.02), '#ffffff', SMOOTH, round_=0.01)
-        sc.box((x, 0.012, z - 2.6), (0.28, 0.01, 1.3), '#cfcfcf', SMOOTH, round_=0.0)
-    sc.box((0, 0.01, 10.6), (IX - 1.5, 0.012, 0.7), '#cfcfcf', SMOOTH, round_=0.0)                     # back lane
-    for x, z in ((-6.5, 3.8), (7.5, 4.2), (-1.0, 11), (4.0, 10.5), (-10, 9.5), (11, 10), (-14, 4), (14.5, 5), (-4, 17), (9, 17)):                # round trees
-        sc.box((x, 0.8, z), (0.12, 0.8, 0.12), '#5a3a22', SMOOTH, round_=0.03)
-        sc.sph((x, 1.9, z), 0.75, '#285a26', SMOOTH)
-        sc.sph((x + 0.35, 1.55, z - 0.2), 0.5, '#2f6a2c', SMOOTH)
-        sc.sph((x - 0.4, 1.6, z + 0.1), 0.5, '#2a602a', SMOOTH)
-    for x, z in ((-2.6, -2.5), (2.8, -2.6)):
-        sc.cap((x, 0, z), (x, 2.4, z), 0.05, '#4a4a50', mat=PLASTIC)
-        sc.box((x, 2.45, z), (0.12, 0.08, 0.12), '#fff3c4', SMOOTH, round_=0.03)
+    for k, x in enumerate(np.arange(-15.4, 15.5, 4.4)):                                                  # front-row houses
+        vhouse(sc, x, HOUSE_Z + rng.uniform(-0.2, 0.3), k + seed)
+        if k % 2:
+            vtree(sc, x + 2.2, 6.6, 0.9, k)
+    for k, x in enumerate(np.arange(-13.2, 13.5, 4.4)):                                                  # back row
+        vhouse(sc, x, 14.5 + rng.uniform(-0.3, 0.4), k + seed + 3, s=0.85, porch=False)
+    for x, z in ((-12, 11.5), (-3.5, 11.8), (5.2, 11.4), (13, 11.8), (-8, 17.5), (9, 17.8)):
+        vtree(sc, x, z, 1.2, int(x))
 
 
 def stage(sc, z=1.2):

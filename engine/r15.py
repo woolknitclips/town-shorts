@@ -204,25 +204,32 @@ def avatar(sc, pos, s=1.0, yaw=0.0, skin=WHITE, shirt='#2f7fd6', pants='#2b3f5c'
 
 # ---------------- town life ----------------
 def car(sc, x, z, col, dirn=1, t=0.0):
+    """voxel car (mixed style)."""
+    v = lambda c, sz, cl, pat='clean': sc.vox(c, sz, cl, pat)
     sc.push((x, 0.0, z), rotm(0 if dirn > 0 else math.pi, 0, 0), 1.0)
-    sc.box((0, 0.42, 0), (0.95, 0.22, 0.45), col, PLASTIC, round_=0.1)
-    sc.box((-0.1, 0.78, 0), (0.55, 0.18, 0.42), col, PLASTIC, round_=0.1)
-    for wx in (-0.25, 0.22):
-        sc.box((wx, 0.78, -0.425), (0.22, 0.13, 0.01), '#9fc6dd', PLASTIC, round_=0.03)
-        sc.box((wx, 0.78, 0.425), (0.22, 0.13, 0.01), '#9fc6dd', PLASTIC, round_=0.03)
-    sc.box((0.96, 0.45, -0.28), (0.02, 0.06, 0.08), '#fff6c8', EMIT, round_=0.02)
-    sc.box((0.96, 0.45, 0.28), (0.02, 0.06, 0.08), '#fff6c8', EMIT, round_=0.02)
-    for wx in (-0.6, 0.6):
-        for wz in (-0.42, 0.42):
-            sc.cyl((wx, 0.2, wz), 0.2, 0.07, '#1c1c1e', SMOOTH, round_=0.05, R=rotm(0, math.pi / 2, 0))
+    v((0, 0.45, 0), (1.9, 0.4, 0.9), col)
+    v((-0.1, 0.83, 0), (1.05, 0.36, 0.82), col)
+    for sz in (-0.415, 0.415):
+        v((-0.33, 0.85, sz), (0.38, 0.24, 0.01), '#9fc6dd')
+        v((0.15, 0.85, sz), (0.38, 0.24, 0.01), '#9fc6dd')
+    v((0.43, 0.85, 0), (0.01, 0.26, 0.7), '#9fc6dd')
+    v((0.96, 0.5, 0), (0.04, 0.1, 0.86), '#2a2a30', 'metal')
+    for sz in (-0.3, 0.3):
+        v((0.96, 0.6, sz), (0.03, 0.08, 0.16), '#fff6c8')
+        v((-0.96, 0.6, sz), (0.03, 0.08, 0.16), '#e8322b')
+    for wx in (-0.58, 0.58):
+        for sz in (-0.45, 0.45):
+            v((wx, 0.2, sz), (0.4, 0.4, 0.12), '#1c1c1e', 'ribs')
+            v((wx, 0.2, sz * 1.08), (0.16, 0.16, 0.02), '#b0b0b8', 'metal')
     sc.pop()
 
 
 def bench(sc, x, z):
-    sc.box((x, 0.45, z), (0.6, 0.04, 0.22), '#8a5a33', SMOOTH, round_=0.02)
-    sc.box((x, 0.75, z + 0.2), (0.6, 0.12, 0.03), '#8a5a33', SMOOTH, round_=0.02)
-    for dx in (-0.5, 0.5):
-        sc.box((x + dx, 0.22, z), (0.04, 0.22, 0.18), '#333333', PLASTIC, round_=0.01)
+    v = lambda c, sz, cl, pat='clean': sc.vox(c, sz, cl, pat)
+    v((x, 0.46, z), (1.2, 0.08, 0.42), '#8a5a33', 'plank')
+    v((x, 0.75, z + 0.2), (1.2, 0.3, 0.06), '#8a5a33', 'plank')
+    for sx in (-0.5, 0.5):
+        v((x + sx, 0.24, z), (0.08, 0.44, 0.4), '#2a2a30', 'metal')
 
 
 def balloon(sc, x, y, z, col, t, k=0):
@@ -239,23 +246,23 @@ def bird(sc, x, y, z, t, k=0):
 
 def flowers(sc, x, z, n=7, seed=0):
     rng = np.random.default_rng(seed)
-    sc.box((x, 0.06, z), (0.55, 0.06, 0.2), '#6b4a2b', SMOOTH, round_=0.03)
-    for k in range(n):
-        fx, fz = x + rng.uniform(-0.45, 0.45), z + rng.uniform(-0.12, 0.12)
-        sc.cap((fx, 0.1, fz), (fx, 0.28, fz), 0.012, '#3d8a35', mat=SMOOTH)
-        sc.sph((fx, 0.3, fz), 0.05, ['#ff4d6d', '#ffd23f', '#ffffff', '#b06cff', '#ff8c1a'][k % 5], SMOOTH)
+    sc.vox((x, 0.08, z), (1.1, 0.16, 0.4), '#6b4a2b', 'plank')
+    for k in range(5):
+        fx = x - 0.4 + 0.2 * k + rng.uniform(-0.03, 0.03)
+        sc.vox((fx, 0.27, z), (0.03, 0.22, 0.03), '#3d8a35', 'clean')
+        sc.vox((fx, 0.4, z), (0.12, 0.12, 0.12), ['#ff4d6d', '#ffd23f', '#ffffff', '#b06cff', '#ff8c1a'][(k + seed) % 5], 'clean')
 
 
 def lamp(sc, x, z):
-    sc.cap((x, 0, z), (x, 2.6, z), 0.05, '#2f2f35', mat=PLASTIC)
-    sc.cap((x, 2.6, z), (x + 0.35, 2.7, z), 0.04, '#2f2f35', mat=PLASTIC)
-    sc.box((x + 0.38, 2.62, z), (0.12, 0.05, 0.1), '#fff3c4', EMIT, round_=0.03)
+    from blocks import street_lamp
+    street_lamp(sc, x, z)
 
 
 def mailbox(sc, x, z):
-    sc.cap((x, 0, z), (x, 0.8, z), 0.04, '#5b3a29', mat=SMOOTH)
-    sc.box((x, 0.9, z), (0.12, 0.1, 0.2), '#2d5fb8', PLASTIC, round_=0.06)
-    sc.box((x + 0.13, 1.0, z + 0.1), (0.01, 0.07, 0.02), '#e8322b', PLASTIC, round_=0.005)
+    sc.vox((x, 0.42, z), (0.08, 0.84, 0.08), '#5b3a29', 'plank')
+    sc.vox((x, 0.92, z), (0.24, 0.2, 0.4), '#2d5fb8', 'clean')
+    sc.vox((x, 1.06, z), (0.24, 0.08, 0.36), '#2d5fb8', 'clean')
+    sc.vox((x + 0.13, 1.02, z + 0.12), (0.02, 0.16, 0.04), '#e8322b', 'clean')
 
 
 def town_life(sc, t, seed=0, xr=(-6, 6), cars=True, kids=True, benches=True, sky=True):
@@ -265,30 +272,28 @@ def town_life(sc, t, seed=0, xr=(-6, 6), cars=True, kids=True, benches=True, sky
         cols = ['#e8322b', '#2f7fd6', '#f4c430', '#2ecc71', '#ffffff', '#222222']
         for k in range(3):
             dirn = 1 if k % 2 == 0 else -1
-            z = -0.65 if dirn > 0 else 0.65
+            z = -0.3 if dirn > 0 else 2.3
             x0 = rng.uniform(xr[0], xr[1]); sp = rng.uniform(3.5, 5.0)
             x = (x0 + dirn * sp * t - (xr[0] - 3)) % span + (xr[0] - 3)
             car(sc, x, z, cols[(k + seed) % len(cols)], dirn, t)
     if benches:
         for bx in (xr[0] + 1.5, xr[1] - 1.8):
-            bench(sc, bx, 2.55)
+            bench(sc, bx, 4.45)
             p = dict(shirt=['#ff4d4d', '#ffd23f', '#7d3cff'][int(abs(bx)) % 3], hat=['hair', 'bun', 'long'][int(abs(bx)) % 3],
                      hair=['#3b2414', '#c94d1a', '#e8c26a'][int(abs(bx)) % 3])
-            avatar(sc, (bx - 0.25, 0.0, 2.55), 0.62, sit=True, arm=0.05, look=(0.5, 0), **p)
+            avatar(sc, (bx - 0.25, 0.12, 4.45), 0.62, sit=True, arm=0.05, look=(0.5, 0), **p)
     if kids:
         for k in range(3):
             kx = xr[0] + 2.5 + k * (xr[1] - xr[0] - 5) / 2
             j = abs(math.sin(t * 5.5 + k * 1.3)) * 0.45
-            avatar(sc, (kx, 0.0, 3.0 + 0.3 * k), 0.55, jump=j, arm=2.4 if j > 0.2 else 0.3, mood='smile',
+            avatar(sc, (kx, 0.0, 5.4 + 0.4 * k), 0.55, jump=j, arm=2.4 if j > 0.2 else 0.3, mood='smile',
                    shirt=['#ff8fd1', '#14b8a6', '#ff8c1a'][k], hat=['bun', 'hair', 'cap'][k],
                    hair=['#7a3b1b', '#e8c26a', '#111111'][k], hatcol='#2f7fd6')
         for k in range(3):
-            balloon(sc, xr[0] + 3.4 + k * 0.25, 1.9 + 0.1 * k, 3.3, ['#ff4d6d', '#ffd23f', '#2f7fd6'][k], t, k)
+            balloon(sc, xr[0] + 3.4 + k * 0.25, 1.9 + 0.1 * k, 5.7, ['#ff4d6d', '#ffd23f', '#2f7fd6'][k], t, k)
     for k in range(4):
-        flowers(sc, xr[0] + 0.8 + k * (xr[1] - xr[0]) / 4, 4.6, seed=seed + k)
-        mailbox(sc, xr[0] + 2.2 + k * (xr[1] - xr[0]) / 4, 2.25)
-    for lx in (xr[0] + 0.5, (xr[0] + xr[1]) / 2 + 0.3, xr[1] - 0.5):
-        lamp(sc, lx, 2.3)
+        flowers(sc, xr[0] + 0.8 + k * (xr[1] - xr[0]) / 4, 6.9, seed=seed + k)
+        mailbox(sc, xr[0] + 2.2 + k * (xr[1] - xr[0]) / 4, 4.75)
     if sky:
         for k in range(5):
             bx = (rng.uniform(-8, 8) + t * 1.2) % 16 - 8

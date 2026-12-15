@@ -233,7 +233,7 @@ static v3 pixel_paint(const Prim *pr, int pid, v3 q) {
     int Nu = (int)fmaxf(1.0f, roundf(2 * ru * ppm)), Nv = (int)fmaxf(1.0f, roundf(2 * rv * ppm));
     int iu = (int)floorf((u + ru) * ppm), iv = (int)floorf((v + rv) * ppm);
     if (iu < 0) iu = 0; if (iv < 0) iv = 0; if (iu >= Nu) iu = Nu - 1; if (iv >= Nv) iv = Nv - 1;
-    float calm = (pat == 1 || pat == 2 || pat == 3 || pat == 7 || pat == 11) ? 0.45f : 1.0f;
+    float calm = (pat == 12) ? 0.12f : ((pat == 1 || pat == 2 || pat == 3 || pat == 7 || pat == 11) ? 0.45f : 1.0f);
     int seed = pid * 13 + face;
     float co = hashi(iu / 3, iv / 3, seed);
     float sh = 2.0f + (co - 0.5f) * 0.9f * calm + (hashi(iu, iv, seed + 101) - 0.5f) * 0.55f * calm;

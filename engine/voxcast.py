@@ -91,83 +91,127 @@ def _hair(sc, style, hy, col, R=0.25):
             sc.vox((0, top + 0.07, 0.06), (0.26, 0.04, 0.26), '#ff5a8a', 'band')       # scrunchie accent
 
 
-def person(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3f5c', jacket=None,
-           stripes=None, hair='messy', hair_col='#6a3a1c', hat=None, hat_col='#e8322b', shoes='#2a2a30',
-           mood='smile', talk=0.0, look=(0, 0), lid=0.0, arm=0.0, arm2=None, hold=0.0, walk=0.0, swing=0.0,
-           jump=0.0, sit=False, glasses=False, prop=None, big_eye=1.0):
-    """Voxel townsperson (about 30-45 blocks). arm/arm2: sideways raise (0 down .. pi up).
-    hold: arms forward (0..1). swing + walk: walk cycle. prop: 'phone', 'coin', 'sandwich', 'mic', 'balloon'."""
-    sc.push((pos[0], pos[1] + jump * s, pos[2]), rotm(yaw, 0, 0), s)
-    A = {}
-    for k, x in ((0, -0.13), (math.pi, 0.13)):                                        # Legs
-        a = math.sin(walk + k) * 0.7 * swing + (1.5 if sit else 0) + (0.4 * jump * (1 if k == 0 else -0.5))
-        sc.push((x, 0.92, 0), rotm(0, a, 0), 1.0)
-        sc.vox((0, -0.22, 0), (0.22, 0.46, 0.24), pants, 'plain')                     # Thigh
-        kn = -1.5 if sit else -0.35 * max(0.0, math.sin(walk + k)) * swing
-        sc.push((0, -0.44, 0), rotm(0, kn, 0), 1.0)
-        sc.vox((0, -0.2, 0), (0.21, 0.42, 0.23), pants, 'plain')                      # Shin
-        sc.vox((0, -0.43, -0.04), (0.23, 0.1, 0.32), shoes, 'plain')                  # Shoe
-        sc.vox((0, -0.475, -0.04), (0.24, 0.03, 0.33), '#eeeeea', 'plain')            # Sole
-        sc.pop(); sc.pop()
-    sc.vox((0, 0.98, 0), (0.48, 0.16, 0.26), pants, 'plain')                          # Hips
-    sc.vox((0, 1.07, -0.01), (0.49, 0.04, 0.27), '#3a2a20', 'plank')                  # Belt
-    tcol = jacket or shirt
-    sc.vox((0, 1.36, 0), (0.52, 0.56, 0.28), tcol, 'stripe' if (stripes and not jacket) else 'plain',
-           accent=stripes)                                                           # Torso
-    if jacket:
-        sc.vox((0, 1.34, -0.135), (0.22, 0.52, 0.02), shirt, 'stripe' if stripes else 'plain', accent=stripes)
-        for sgn in (-1, 1):
-            sc.vox((sgn * 0.17, 1.52, -0.15), (0.1, 0.18, 0.02), jacket, 'plain', R=rotm(0, 0, sgn * 0.45))  # Lapel
-    a2 = arm if arm2 is None else arm2
-    sleeve = jacket or shirt
-    for side, a, ph in ((-1, arm, math.pi), (1, a2, 0.0)):                           # Arms
-        pitch = hold * 1.45 + math.sin(walk + ph) * 0.7 * swing + (0.3 if sit else 0)
-        sc.push((side * 0.35, 1.56, 0), rotm(0, pitch, -side * (a + 0.06)), 1.0)
-        sc.vox((0, -0.17, 0), (0.17, 0.38, 0.19), sleeve, 'stripe' if (stripes and not jacket) else 'plain',
-               accent=stripes)                                                       # UpperArm
-        sc.push((0, -0.36, 0), rotm(0, 0.2 * hold, 0), 1.0)
-        sc.vox((0, -0.15, 0), (0.16, 0.32, 0.18), sleeve if jacket else skin, 'plain')  # Forearm
-        sc.vox((0, -0.36, 0), (0.15, 0.14, 0.16), skin, 'plain')                     # Hand
-        A['hand%d' % side] = sc._w((0, -0.4, 0))
-        if prop and side == 1:
-            _prop(sc, prop)
-        sc.pop(); sc.pop()
-    sc.vox((0, 1.68, 0), (0.18, 0.1, 0.18), skin, 'plain')                           # Neck
-    hy, R = 1.97, 0.25
-    sc.vox((0, hy, 0), (0.5, 0.5, 0.48), skin, 'plain')                              # Head
-    _face(sc, hy, R, -0.24, mood, talk, look, lid, skin, brow=hair_col if hair_col != '#e8e6e3' else '#8a8a8a',
-          big=big_eye)
-    if glasses:
-        for sgn in (-1, 1):
-            sc.vox((sgn * 0.09, hy + 0.02, -0.265), (0.15, 0.12, 0.02), '#1d1d22', 'metal')
-        sc.vox((0, hy + 0.04, -0.265), (0.06, 0.025, 0.02), '#1d1d22')
-    for sgn in (-1, 1):
-        sc.vox((sgn * 0.26, hy - 0.02, 0.0), (0.04, 0.11, 0.08), skin)                # Ear
+def _face2(sc, hy, zf, mood='smile', talk=0.0, look=(0, 0), lid=0.0, brow='#3b2414'):
+    """Simple classic block-avatar face in pixel blocks: two tall black eyes with a glint, a simple mouth.
+    talk is a continuous 0..1 mouth opening (lip-sync)."""
+    lx, ly = look[0] * 0.025, look[1] * 0.02
+    eh = 0.11 * (1 - 0.85 * lid) + 0.008
+    for sx in (-1, 1):
+        ex = sx * 0.115 + lx
+        sc.vox((ex, hy + 0.04 + ly - 0.05 * lid, zf - 0.008), (0.07, eh, 0.02), INK)
+        if lid < 0.5:
+            sc.vox((ex + 0.015, hy + 0.07 + ly, zf - 0.014), (0.03, 0.03, 0.01), '#ffffff')
+        tilt = {'sad': 0.35, 'smug': -0.2, 'angry': -0.5, 'worry': 0.4}.get(mood)
+        if tilt is not None or mood == 'shock':
+            sc.vox((sx * 0.115, hy + 0.16 + (0.03 if mood == 'shock' else 0), zf - 0.01), (0.1, 0.028, 0.02), brow,
+                   R=rotm(0, 0, (tilt or 0) * sx))
+    my = hy - 0.12
+    o = max(0.0, min(1.0, talk))
+    if mood == 'shock':
+        o = max(o, 0.8)
+    if o > 0.04:
+        w = 0.17 - 0.05 * o
+        h = 0.03 + 0.11 * o
+        sc.vox((0, my - h / 2 + 0.015, zf - 0.01), (w, h, 0.02), '#3a1418')
+        if o > 0.3:
+            sc.vox((0, my - h + 0.03, zf - 0.016), (w * 0.6, 0.03, 0.01), '#e0606e')
+        if mood == 'smile':
+            for sx in (-1, 1):
+                sc.vox((sx * (w / 2 + 0.012), my + 0.02, zf - 0.01), (0.03, 0.03, 0.02), '#3a1418')
+    elif mood == 'smile':
+        sc.vox((0, my, zf - 0.01), (0.16, 0.028, 0.02), '#3a1418')
+        for sx in (-1, 1):
+            sc.vox((sx * 0.092, my + 0.025, zf - 0.01), (0.03, 0.04, 0.02), '#3a1418')
+    elif mood == 'sad':
+        sc.vox((0, my + 0.01, zf - 0.01), (0.13, 0.028, 0.02), '#3a1418')
+        for sx in (-1, 1):
+            sc.vox((sx * 0.077, my - 0.015, zf - 0.01), (0.03, 0.035, 0.02), '#3a1418')
+    elif mood == 'smug':
+        sc.vox((0.02, my, zf - 0.01), (0.15, 0.028, 0.02), '#3a1418', R=rotm(0, 0, 0.2))
+    else:
+        sc.vox((0, my, zf - 0.01), (0.1, 0.028, 0.02), '#3a1418')
+
+
+def _headwear(sc, hat, hair, hair_col, hat_col, glasses):
+    """hair / hats in head-local units (head centre at 0, half size 0.25); scaled up by the caller."""
+    hy = 0.0
     if hat == 'cap':
         _hair(sc, 'buzz', hy, hair_col)
-        sc.vox((0, hy + 0.3, 0.0), (0.56, 0.14, 0.54), hat_col, 'plain')
-        sc.vox((0, hy + 0.24, -0.36), (0.42, 0.04, 0.24), hat_col, 'plain')
-        sc.vox((0, hy + 0.3, -0.275), (0.1, 0.08, 0.02), '#ffffff')
+        sc.vox((0, hy + 0.3, 0.0), (0.56, 0.14, 0.54), hat_col, 'clean')
+        sc.vox((0, hy + 0.24, -0.36), (0.42, 0.04, 0.24), hat_col, 'clean')
     elif hat == 'beanie':
         sc.vox((0, hy + 0.28, 0.0), (0.56, 0.2, 0.54), hat_col, 'band', accent='#ffffff')
         sc.vox((0, hy + 0.45, 0.0), (0.14, 0.14, 0.14), '#ffffff', 'fur')
     elif hat == 'tophat':
         _hair(sc, 'buzz', hy, hair_col)
-        sc.vox((0, hy + 0.27, 0), (0.7, 0.04, 0.66), '#22222a', 'plain')
-        sc.vox((0, hy + 0.5, 0), (0.42, 0.46, 0.4), '#22222a', 'plain')
-        sc.vox((0, hy + 0.33, 0), (0.43, 0.08, 0.41), hat_col, 'plain')
+        sc.vox((0, hy + 0.27, 0), (0.7, 0.04, 0.66), '#22222a', 'clean')
+        sc.vox((0, hy + 0.5, 0), (0.42, 0.46, 0.4), '#22222a', 'clean')
+        sc.vox((0, hy + 0.33, 0), (0.43, 0.08, 0.41), hat_col, 'clean')
     elif hat == 'chef':
-        sc.vox((0, hy + 0.3, 0), (0.52, 0.12, 0.5), '#f4f2ec', 'plain')
+        sc.vox((0, hy + 0.3, 0), (0.52, 0.12, 0.5), '#f4f2ec', 'clean')
         sc.vox((0, hy + 0.5, 0), (0.6, 0.3, 0.56), '#f4f2ec', 'ribs')
     elif hat == 'mail':
         _hair(sc, 'buzz', hy, hair_col)
-        sc.vox((0, hy + 0.3, 0.0), (0.56, 0.14, 0.54), hat_col, 'plain')
-        sc.vox((0, hy + 0.24, -0.36), (0.42, 0.04, 0.24), '#16336b', 'plain')
+        sc.vox((0, hy + 0.3, 0.0), (0.56, 0.14, 0.54), hat_col, 'clean')
+        sc.vox((0, hy + 0.24, -0.36), (0.42, 0.04, 0.24), '#16336b', 'clean')
         sc.vox((0, hy + 0.31, -0.275), (0.08, 0.07, 0.02), '#f4c430', 'metal')
     else:
         _hair(sc, hair, hy, hair_col)
+    if glasses:
+        for sx in (-1, 1):
+            cx = sx * 0.1
+            for dy in (0.075, -0.035):
+                sc.vox((cx, 0.02 + dy, -0.262), (0.13, 0.018, 0.012), '#1d1d22')
+            for dx in (-0.056, 0.056):
+                sc.vox((cx + dx, 0.04, -0.262), (0.018, 0.11, 0.012), '#1d1d22')
+        sc.vox((0, 0.06, -0.262), (0.05, 0.018, 0.012), '#1d1d22')
+
+
+def person(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3f5c', jacket=None,
+           stripes=None, hair='messy', hair_col='#6a3a1c', hat=None, hat_col='#e8322b', shoes='#2a2a30',
+           mood='smile', talk=0.0, look=(0, 0), lid=0.0, arm=0.0, arm2=None, hold=0.0, walk=0.0, swing=0.0,
+           jump=0.0, sit=False, glasses=False, prop=None, big_eye=1.0):
+    """Townsperson in the show's MIXED style: classic simple block-avatar proportions (wide torso, one-block arms
+    and legs, cube head, chunky hair, simple face) drawn with clean voxel shading (dark edges, lit top edges).
+    ~2.5*s tall. talk = continuous mouth opening 0..1 (use the episode's lip-sync helper)."""
+    u = 0.23
+    sc.push((pos[0], pos[1] + jump * s, pos[2]), rotm(yaw, 0, 0), s)
+    A = {}
+    for side, ph in ((-1, 0.0), (1, math.pi)):                                          # legs (hip pivot)
+        a = math.sin(walk + ph) * 0.6 * swing + (1.45 if sit else 0) + (0.3 * jump if jump else 0) * (1 if side < 0 else -0.6)
+        sc.push((side * u, 4 * u, 0), rotm(0, a, 0), 1.0)
+        sc.vox((0, -1.75 * u, 0), (1.96 * u, 3.5 * u, 1.96 * u), pants, 'clean')
+        sc.vox((0, -3.75 * u, -0.01), (1.98 * u, 0.5 * u, 2.04 * u), shoes, 'clean')
+        sc.pop()
+    top = jacket or shirt
+    tp = 'stripe' if (stripes and not jacket) else 'clean'
+    sc.vox((0, 6 * u, 0), (4 * u, 4 * u, 2 * u), top, tp, accent=stripes)               # torso
+    if jacket:
+        sc.vox((0, 6 * u, -u - 0.006), (1.5 * u, 3.9 * u, 0.012), shirt, 'stripe' if stripes else 'clean', accent=stripes)
+    a2 = arm if arm2 is None else arm2
+    for side, a, ph in ((-1, arm, math.pi), (1, a2, 0.0)):                              # arms (shoulder pivot)
+        pitch = hold * 1.5 + math.sin(walk + ph) * 0.6 * swing + (0.4 if sit else 0)
+        sc.push((side * 3 * u, 7.6 * u, 0), rotm(0, pitch, -side * (a + 0.03)), 1.0)
+        sleeve = 2.0 * u if (jacket or stripes) else 1.6 * u
+        sc.vox((0, -sleeve / 2 + 0.4 * u, 0), (1.96 * u, sleeve, 1.96 * u), top, tp, accent=stripes)
+        rest = 4 * u - sleeve
+        sc.vox((0, 0.4 * u - sleeve - rest / 2, 0), (1.9 * u, rest, 1.9 * u), skin, 'clean')
+        A['hand%d' % side] = sc._w((0, -3.4 * u, 0))
+        if prop and side == 1:
+            sc.push((0, -0.42, 0), None, 1.0); _prop(sc, prop); sc.pop()
+        sc.pop()
+    hy, H = 8 * u + 0.31, 0.29
+    nod = 0.07 * max(0.0, min(1.0, talk)) - 0.03
+    sc.push((0, 8 * u, 0), rotm(0, nod, 0), 1.0)
+    hy0 = hy - 8 * u
+    sc.vox((0, hy0, 0), (2 * H, 2 * H, 2 * H), skin, 'clean')                           # head (cube)
+    _face2(sc, hy0, -H, mood, talk, look, lid, brow=hair_col if hair_col not in ('#e8e6e3', '#e9e7e3') else '#8a8a8a')
+    sc.push((0, hy0, 0), None, H / 0.25)
+    _headwear(sc, hat, hair, hair_col, hat_col, glasses)
+    sc.pop()
+    sc.pop()
     A['head'] = sc._w((0, hy, 0))
-    A['top'] = sc._w((0, hy + 0.55, 0))
+    A['top'] = sc._w((0, hy + 0.62, 0))
     sc.pop()
     return A
 
@@ -204,7 +248,7 @@ def _paw_legs(sc, xs, zs, h, w, col, walk=0.0, swing=0.0, paw=None):
 
 
 def dog(sc, pos, s=1.0, yaw=0.0, fur='#c98a4b', belly='#f0d7b2', ear='#7c4f28', talk=0.0, look=(0, 0),
-        mood='smile', t=0.0, walk=0.0, swing=0.0, collar='#e8322b'):
+        mood='smile', t=0.0, walk=0.0, swing=0.0, collar='#e8322b', lid=0.0):
     """Dog: exaggerated floppy ears + wagging tail. ~0.8 tall at s=1."""
     sc.push(pos, rotm(yaw, 0, 0), s)
     _paw_legs(sc, (-0.13, 0.13), (-0.22, 0.24), 0.3, 0.11, fur, walk, swing, paw=belly)
@@ -219,7 +263,7 @@ def dog(sc, pos, s=1.0, yaw=0.0, fur='#c98a4b', belly='#f0d7b2', ear='#7c4f28', 
     sc.vox((0, 0.73, -0.605), (0.09, 0.06, 0.03), INK, 'plain')                       # Nose
     for sgn in (-1, 1):                                                                # Ear (exaggerated)
         sc.vox((sgn * 0.21, 0.72, -0.28), (0.08, 0.34, 0.18), ear, 'fur', R=rotm(0, 0, sgn * 0.25))
-        _eye(sc, sgn * 0.08, 0.83, -0.47, w=0.07, look=look)
+        _eye(sc, sgn * 0.08, 0.83, -0.47, w=0.07, look=look, lid=lid)
     if talk > 0.05:
         sc.vox((0, 0.6, -0.56), (0.12, 0.03 + 0.05 * talk, 0.02), '#4a1820')
         sc.vox((0, 0.58, -0.565), (0.07, 0.03, 0.02), '#e86a7a')
@@ -321,7 +365,7 @@ def duck(sc, pos, s=1.0, yaw=0.0, body='#f7f3e8', bill='#f2932a', talk=0.0, look
     sc.pop()
 
 
-def pig(sc, pos, s=1.0, yaw=0.0, skin='#f4a6b4', talk=0.0, look=(0, 0), t=0.0, mud=True):
+def pig(sc, pos, s=1.0, yaw=0.0, skin='#f4a6b4', talk=0.0, look=(0, 0), t=0.0, mud=True, lid=0.0, mood='smile'):
     """Pig: big flat snout + curly tail."""
     sc.push(pos, rotm(yaw, 0, 0), s)
     _paw_legs(sc, (-0.14, 0.14), (-0.22, 0.22), 0.2, 0.12, skin, paw='#7a4a3a')
@@ -332,9 +376,19 @@ def pig(sc, pos, s=1.0, yaw=0.0, skin='#f4a6b4', talk=0.0, look=(0, 0), t=0.0, m
     for sgn in (-1, 1):
         sc.vox((sgn * 0.045, 0.46, -0.556), (0.04, 0.06, 0.02), '#9a4a5a')            # Nostrils
         sc.vox((sgn * 0.15, 0.7, -0.33), (0.1, 0.1, 0.05), skin, 'plain', R=rotm(0, -0.3, -sgn * 0.4))  # Ears
-        _eye(sc, sgn * 0.1, 0.58, -0.485, w=0.06, look=look)
+        _eye(sc, sgn * 0.1, 0.58, -0.485, w=0.06, look=look, lid=lid)
+        if mood == 'sad':
+            sc.vox((sgn * 0.1, 0.65, -0.485), (0.08, 0.025, 0.02), '#8a4a5a', R=rotm(0, 0, sgn * 0.4))
     if talk > 0.05:
         sc.vox((0, 0.37, -0.49), (0.12, 0.02 + 0.04 * talk, 0.02), '#4a1820')
+    elif mood == 'smile':
+        sc.vox((0, 0.37, -0.49), (0.1, 0.025, 0.02), '#8a3a4a')
+        for sgn in (-1, 1):
+            sc.vox((sgn * 0.06, 0.385, -0.49), (0.025, 0.025, 0.02), '#8a3a4a')
+    elif mood == 'sad':
+        sc.vox((0, 0.38, -0.49), (0.08, 0.025, 0.02), '#8a3a4a')
+        for sgn in (-1, 1):
+            sc.vox((sgn * 0.05, 0.365, -0.49), (0.025, 0.025, 0.02), '#8a3a4a')
     sc.pop()
 
 
@@ -418,7 +472,7 @@ def shade(col, k):
     return '#%02x%02x%02x' % (f(r), f(g), f(b))
 
 
-VOX_SCALE = 1.08    # voxel people drawn this much bigger so heads sit where the old avatars' heads did
+VOX_SCALE = 1.0     # mixed-style people already match the old avatars' size
 
 
 def from_avatar(sc, pos, s=1.0, yaw=0.0, skin='#e9b98f', shirt='#2f7fd6', pants='#2b3f5c', hat=None, mood='smile',
