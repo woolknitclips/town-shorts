@@ -874,33 +874,105 @@ def pad_note(freq, dur, vol):
     return (x * env * vol).astype(np.float32)
 
 
-def music(total, swell_at, bpm=92):
-    """soft original backing track: warm pads + gentle arpeggio, swells at the payoff."""
+def _env(n, a, d):
+    t = np.arange(n) / SR
+    return np.minimum(1, t / max(a, 1e-4)) * np.exp(-t / d)
+
+
+def _hp(x, k=6):
+    return x - np.convolve(x, np.ones(k) / k, 'same')
+
+
+def _kick(vol=0.55):
+    n = int(SR * 0.45); t = np.arange(n) / SR
+    f = 46 + 110 * np.exp(-t * 32)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(n, 0.002, 0.16)
+    x += 0.25 * np.tanh(4 * x)
+    return (x * vol).astype(np.float32)
+
+
+def _clap(vol=0.16, seed=0):
+    n = int(SR * 0.3); rng = np.random.default_rng(seed)
+    x = _hp(rng.normal(0, 1, n), 4) * 0.7 + np.sin(2 * np.pi * 210 * np.arange(n) / SR) * 0.3
+    e = np.zeros(n)
+    for k, o in enumerate((0.0, 0.011, 0.022)):              # three quick hand hits
+        s = int(o * SR); e[s:] += _env(n - s, 0.001, 0.012 if k < 2 else 0.09)
+    return (x * e * vol).astype(np.float32)
+
+
+def _hat(vol=0.05, d=0.025, seed=1):
+    n = int(SR * 0.12); rng = np.random.default_rng(seed)
+    return (_hp(rng.normal(0, 1, n), 2) * _env(n, 0.0005, d) * vol).astype(np.float32)
+
+
+def _bass808(f0, dur, vol=0.22, glide_from=None):
+    n = int(SR * dur); t = np.arange(n) / SR
+    f = np.full(n, f0, float)
+    if glide_from:
+        f = f0 + (glide_from - f0) * np.exp(-t * 18)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    x = np.tanh(1.6 * x) * np.minimum(1, t / 0.005) * np.exp(-t / (dur * 0.9)) * np.minimum(1, (dur - t) / 0.03)
+    return (x * vol).astype(np.float32)
+
+
+def _keys(freq, dur, vol):
+    """soft electric-piano: sine + bell partial, tremolo, gentle decay."""
+    n = int(SR * dur); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * freq * t) + 0.25 * np.sin(2 * np.pi * freq * 2 * t) * np.exp(-t * 6) + \
+        0.12 * np.sin(2 * np.pi * freq * 7.0 * t) * np.exp(-t * 18)
+    x *= (1 + 0.15 * np.sin(2 * np.pi * 5.0 * t)) * np.minimum(1, t / 0.01) * np.exp(-t / 1.2) * np.minimum(1, (dur - t) / 0.08)
+    return (x * vol).astype(np.float32)
+
+
+def music(total, swell_at, bpm=94):
+    """original hip-hop / trap-style beat (user request: "make the music more hip"): kick, clap, swung hats with
+    trap rolls, gliding 808, electric-piano chords and a plucky hook. Sits under the narration; a little busier
+    (extra hat rolls, a high hook) after the payoff."""
     out = np.zeros(int(SR * (total + 2)), np.float32)
-    bar = 4 * 60 / bpm
-    prog = [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]]       # C  G  Am  F
-    base = 261.63
-    t, b = 0.0, 0
-    while t < total:
-        ch = prog[b % 4]
-        g = 1.0 if t < swell_at else 1.25
+    beat = 60 / bpm; bar = 4 * beat; s16 = beat / 4
+    root = 130.81                                               # C
+    prog = [(8, [0, 4, 7, 11]), (5, [0, 3, 7, 10]), (10, [0, 4, 7, 9]), (7, [0, 4, 7, 10])]   # Abmaj7 Fm7 Bb6 G7 (C minor)
+    hook = [12, 15, 19, 17, 15, 12, 10, 12]
+    def put(x, t, g=1.0):
+        a = int(t * SR)
+        if a < len(out):
+            out[a:a + len(x)] += x[:len(out) - a] * g
+    def sw(k):                                                  # swing the off 16ths
+        return k * s16 + (0.28 * s16 if k % 2 else 0.0)
+    t0, b = 0.0, 0
+    while t0 < total:
+        late = t0 >= swell_at
+        g = 1.0 if not late else 1.25
+        rt, ch = prog[b % 4]
+        f_root = root * 2 ** ((rt - 12) / 12)
+        # drums
+        for k in (0, 7, 10):                                     # kick: 1, the "a" of 2, 3&
+            put(_kick(), t0 + k * s16, 0.85 * g)
+        if b % 2 == 1:
+            put(_kick(0.4), t0 + 14 * s16, 0.8 * g)
+        for k in (4, 12):
+            put(_clap(seed=b + k), t0 + k * s16, g)
+        for k in range(16):
+            if k % 2 == 0 or (k in (11, 15)) or (late and k % 4 == 3):
+                put(_hat(0.045 if k % 4 == 0 else 0.032, seed=k), t0 + sw(k), g)
+        if b % 2 == 1 or late:                                   # trap roll into the next bar
+            for j in range(6):
+                put(_hat(0.022 + 0.004 * j, 0.012, seed=40 + j), t0 + 14 * s16 + j * s16 / 3, g)
+        # 808
+        put(_bass808(f_root, beat * 1.7, 0.2), t0, g)
+        put(_bass808(f_root * 1.5, beat * 0.9, 0.16, glide_from=f_root), t0 + 10 * s16, g)
+        # chords
         for n_ in ch:
-            s = pad_note(base * 2 ** (n_ / 12) / 2, bar + 0.4, 0.035 * g)
-            a = int(t * SR); out[a:a + len(s)] += s[:len(out) - a]
-        bs = pad_note(base * 2 ** (ch[0] / 12) / 4, bar, 0.06 * g)
-        a = int(t * SR); out[a:a + len(bs)] += bs[:len(out) - a]
-        arp = ch + [ch[1] + 12, ch[2], ch[1] + 12, ch[0] + 12, ch[1]]
-        for k in range(8):
-            s = pluck(base * 2 ** (arp[k % len(arp)] / 12), bar / 4, 0.045 * g)
-            a = int((t + k * bar / 8) * SR); out[a:a + len(s)] += s[:len(out) - a]
-        if t >= swell_at:            # sparkle bells on the payoff
-            for k in (0, 3, 6):
-                s = pluck(base * 4 * 2 ** (arp[k % len(arp)] / 12), bar / 2, 0.03)
-                a = int((t + k * bar / 8) * SR); out[a:a + len(s)] += s[:len(out) - a]
-        t += bar; b += 1
+            put(_keys(root * 2 ** ((rt + n_) / 12), bar * 0.95, 0.03), t0 + 0.02, g)
+        # hook every other bar (and every bar after the payoff)
+        if b % 2 == 1 or late:
+            for k, n_ in enumerate(hook):
+                put(pluck(root * 2 ** (n_ / 12), s16 * 1.8, 0.035), t0 + sw(2 * k), g)
+        t0 += bar; b += 1
     out = out[:int(SR * total)]
-    fade = np.minimum(1, (len(out) - np.arange(len(out))) / (SR * 1.0))
-    return out * fade
+    fade = np.minimum(1, (len(out) - np.arange(len(out))) / (SR * 1.0)) * np.minimum(1, np.arange(len(out)) / (SR * 0.05))
+    out = out * fade
+    return (out / max(1e-6, np.abs(out).max()) * 0.22).astype(np.float32)   # music peak well under the voice
 
 
 if __name__ == '__main__':
@@ -935,7 +1007,7 @@ if __name__ == '__main__':
                 print('shot', n_, 'done', flush=True)
             files.append(f)
         total = sum(D)
-        a = music(total, sum(D[:14]) + 0.5) * 0.9
+        a = music(total, sum(D[:max(1, N - 6)]) + 0.5) * 0.9
         st = 0.0
         for i in range(N):
             v = load_wav(f'{OUT}/vo2/p{i}.wav'); s0 = int(VB[i][0] * SR)

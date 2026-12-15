@@ -76,7 +76,9 @@ Design (on top of the LOTS OF LIFE rules):
 - MOTION-GRAPHIC STICKERS popping over the action at key moments (big bold colored text like "+$100", "ZZZ", "!!",
   "$$$", hearts, sparkles) — scale-pop in, wobble, fade out. 3–6 per episode.
 - Captions: the current word-by-word captions in the middle of the frame (white, bold, black outline).
-- Music: an emotional/soft original backing track under the narration that swells at the payoff (no copyrighted songs).
+- Music: an ORIGINAL hip-hop / trap-style beat (user request Dec 15 2026: "make the music more hip"): the template's
+  `music()` — kick, clap, swung hi-hats with trap rolls, gliding 808, electric-piano chords, a plucky hook that gets busier
+  after the payoff. Keep it under the narration (music RMS about 8 dB below the voice). No copyrighted songs or samples.
 - SOUND EFFECTS (user request, Dec 2026 — repeated twice, take it seriously): only small, soft effects — pops, soft boings,
   light dings/blips, crickets. NEVER: booms, stings, rimshots, loud cheers, crowd-noise beds, whooshes on cuts, snores or any
   other noise bursts. Music swell at the payoff stays gentle (x1.25). Build the SFX on their own track and cap its peak at
