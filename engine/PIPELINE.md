@@ -28,7 +28,7 @@ white chat bubbles for talking characters. Original characters only — never ch
 
 ## STORYTELLING + DESIGN (user's reference: a Roblox story short with a "rule of the world" premise)
 Use the reference's STRUCTURE and LOOK only — never copy its story, characters, lines or premise.
-Story structure (aim 35–55 s, 16–22 short lines, still fast cuts every ~1.5–2 s):
+Story structure (aim 35–55 s, 14–19 short lines — the old-man voice is slower; still fast cuts every ~1.5–2 s):
 1. HOOK RULE (line 1): "In this town, every time ___, ___." A simple rule with clear stakes (money, points, superpowers,
    weather, a reward). The rule must be easy to picture in one shot.
 2. HOW IT PLAYS OUT: 2–3 quick shots showing the rule working and who wins/loses because of it.
@@ -40,11 +40,28 @@ Story structure (aim 35–55 s, 16–22 short lines, still fast cuts every ~1.5�
 6. PAYOFF: the plan works and the struggling character gets one sincere beat (surprise -> happy), but the LAST line is
    always a joke (a twist, a callback or a dry button), never a moral or "and everyone was happy".
 
+## BIG, VARIED PREMISES (user request, Dec 15 2026: "very broad and vast ideas for the situations in the towns")
+Every episode needs a premise that feels HUGE and different from the last ones:
+- Pick the rule from a DIFFERENT category than the last 3 episodes in `episodes/log.md`. Categories (the examples are
+  only seeds; never reuse one verbatim): physics and gravity (gravity flips at noon), weather (it rains whatever the
+  town is thinking about), time (every lie adds a minute to your day), money and currency (you pay in naps, compliments,
+  aura), bodies and abilities (your shadow does your chores), animals (pets run for mayor), food (food tastes like your
+  mood), tech and the internet (Wi-Fi depends on how polite you are), sports and rankings (everything is a ranked
+  match), nature and geography (the town sits on a giant sleeping turtle), government and laws (laws are decided by
+  rock-paper-scissors), school and work, kid-friendly magic (on Tuesdays every door opens somewhere random), scale
+  (everything doubles in size when someone sneezes), sky and space (the moon visits on weekends), sound and music (on
+  Fridays you may only speak in rhyme), holidays and seasons (a goat picks today's holiday).
+- THINK BIG: the rule changes how the WHOLE town works. Show its ripple effects in a quick montage before the main story
+  (traffic, jobs, school, the mayor, the economy, the pets), with specific, funny details.
+- Build the locations the premise needs (stadium, town hall, school gym, beach boardwalk, snowy hill, market square,
+  rooftop, farm, museum...) and travel between them with `zoom_in` over the floating island; don't stay on one street.
+- It still has to be logical: the struggling character's problem and the clever plan both come from the rule.
+
 ## COMEDY WRITING (user request, Dec 2026: "actually funny, not dark humor, not super childish")
 Write it like a sharp sitcom cold open or a deadpan YouTube narrator, for teens and adults who like cartoons.
 - THE ENGINE: the rule is absurd, but everyone treats it as completely normal and boring. The jokes come from taking the rule
   seriously and following its logical consequences (bureaucracy, side effects, people exploiting loopholes, petty rivalries).
-- LAUGH DENSITY: at least one real joke every 2–3 lines, and at least 6 laugh lines in a 16–22 line script. Before voicing,
+- LAUGH DENSITY: at least one real joke every 2–3 lines, and at least 6 laugh lines in a 14–19 line script. Before voicing,
   mark each line as SETUP or JOKE; if a stretch of 3 lines has no joke, rewrite it.
 - TOOLS (use several per script):
   * Specific details instead of generic ones ("a pigeon with a press pass", not "a bird").
@@ -92,6 +109,8 @@ On top of COMEDY WRITING (still dry, still funny, still not childish or dark):
 - Good fits (Dec 2026): aura / +1000 aura / aura farming, "locked in", "chat" (narrator talks to chat), W / L, NPC,
   side quest, main character, delulu, "it's giving", "huss" focus energy, "odd-shaped and thriving", "a random day in".
   Use the rule itself as a stat the town tracks (aura points, W/L counts, a leaderboard).
+- The narrator is an OLD MAN (see Voice): a grandpa who has fully learned the slang and uses it with total, deadpan
+  confidence ("Ollie had zero aura. I checked."), with the odd old-timer aside ("back in my day, we waved for free").
 - Brain-rot texture: absurd escalation delivered deadpan, meme-sticker punctuation ("+1000 AURA", "L", "W",
   "LOCKED IN", "NPC"), quick reaction cut-ins (a character's shocked close-up), an occasional "chat, ..." aside.
   Optionally one ORIGINAL absurd creature (e.g. an animal with one ridiculous trait) built in Blender.
@@ -152,7 +171,8 @@ On top of COMEDY WRITING (still dry, still funny, still not childish or dark):
   update its events and HOOK (never boom/sting/loud cheer).
 
 ## Voice
-Kokoro voice "af_heart" (the user's choice, "Voice sample A"), speed 1.15, pitched up 2 semitones — all done by
+OLD-MAN NARRATOR (user request, Dec 15 2026): Kokoro voice "am_santa", speed 1.1, pitched down 1 semitone, with a slight
+age tremble (vibrato + gentle compression) — the defaults in `engine/voice.py`, all done by
 `engine/voice.py` in the cloud workspace (no computer or VoiceStudio needed):
 `pip install --break-system-packages kokoro-onnx soundfile` then
 `python3 engine/voice.py EPDIR/vo2 "line 1" "line 2" ...` → EPDIR/vo2/p0.wav, p1.wav, ...
@@ -162,7 +182,8 @@ VoiceStudio is no longer used.
 
 ## Steps per episode
 0. Setup: `pip install --break-system-packages bpy cairocffi opencv-python-headless numpy kokoro-onnx soundfile`.
-1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 16–22 short lines, following COMEDY WRITING
+1. Write a NEW random story (never reuse a premise; check `episodes/log.md`), 14–19 short lines, following BIG, VARIED
+   PREMISES, COMEDY WRITING
    and GEN Z / BRAIN-ROT ENERGY (one quick trend search first). Do the SETUP/JOKE check before generating the voice.
 2. Generate the voice lines with `engine/voice.py` into `EPDIR/vo2/p{i}.wav`.
 3. Copy `ep8.py` to a new episode file; rewrite LINES, SPLIT, shots, BUBBLES; check a stills sheet and fix framing.

@@ -1,5 +1,6 @@
 """Narration voice for Town Shorts: Kokoro (runs locally on CPU, no computer or VoiceStudio needed).
-Voice "af_heart" at speed 1.15, then pitched up 2 semitones. This is the voice the user chose ("Voice sample A").
+Voice "am_santa" (old man) at speed 1.1, pitched down 1 semitone, with a slight age tremble. The user asked for an
+old-man narrator on Dec 15 2026 (before that: af_heart, +2 semitones).
 
 Usage:  python3 voice.py OUTDIR "line one" "line two" ...
 Writes OUTDIR/p0.wav, p1.wav, ... (44.1 kHz mono) and prints each line's length.
@@ -10,7 +11,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(HERE, '..', 'models')
 BASE = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/'
 FILES = ['kokoro-v1.0.onnx', 'voices-v1.0.bin']
-VOICE, SPEED, PITCH = 'af_heart', 1.15, 1.122   # 1.122 = +2 semitones
+VOICE = os.environ.get('VOICE', 'am_santa')       # old-man narrator (user request, Dec 15 2026)
+SPEED = float(os.environ.get('SPEED', '1.1'))
+PITCH = float(os.environ.get('PITCH', '0.944'))     # 0.944 = -1 semitone (a little lower, older)
+AGE_FX = os.environ.get('AGE_FX', 'vibrato=f=5.5:d=0.06,highpass=f=70,lowpass=f=7500,acompressor=threshold=0.1:ratio=2')
 
 
 def ensure_model():
@@ -34,7 +38,8 @@ def speak(lines, outdir):
         sf.write(raw, s, sr)
         out = os.path.join(outdir, f'p{i}.wav')
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-af',
-                        f'asetrate={int(sr * PITCH)},aresample=44100', '-ac', '1', out], check=True)
+                        f'asetrate={int(sr * PITCH)},aresample=44100' + (',' + AGE_FX if AGE_FX else ''), '-ac', '1', out],
+                       check=True)
         os.remove(raw)
         print(i, round(len(s) / sr / PITCH, 2), line)
 
