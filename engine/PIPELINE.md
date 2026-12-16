@@ -28,7 +28,8 @@ white chat bubbles for talking characters. Original characters only — never ch
 
 ## STORYTELLING + DESIGN (user's reference: a Roblox story short with a "rule of the world" premise)
 Use the reference's STRUCTURE and LOOK only — never copy its story, characters, lines or premise.
-Story structure (aim 35–55 s, 14–19 short lines — the old-man voice is slower; still fast cuts every ~1.5–2 s):
+Story structure (aim 40–58 s, 15–20 short lines — the old-man voice is slower; still fast cuts every ~1.5–2 s;
+STORY DEPTH below comes first — this structure is only the default skeleton):
 1. HOOK RULE (line 1): "In this town, every time ___, ___." A simple rule with clear stakes (money, points, superpowers,
    weather, a reward). The rule must be easy to picture in one shot.
 2. HOW IT PLAYS OUT: 2–3 quick shots showing the rule working and who wins/loses because of it.
@@ -39,6 +40,50 @@ Story structure (aim 35–55 s, 14–19 short lines — the old-man voice is slo
    a phone/text moment, people agreeing, the plan happening.
 6. PAYOFF: the plan works and the struggling character gets one sincere beat (surprise -> happy), but the LAST line is
    always a joke (a twist, a callback or a dry button), never a moral or "and everyone was happy".
+
+## STORY DEPTH (user request, Dec 16 2026: "i want the future videos to be more polished and the stories to have some
+depth to them") — read this BEFORE writing a single line
+Funny, fast and short is not enough any more: each episode needs a story a viewer would retell. Before writing LINES,
+write a STORY SPINE as a comment at the top of epN.py and check the script against it:
+- HERO: one specific want ("win back his old crossing", "be invited once") and one specific flaw, fear or habit that is
+  in their way (stubborn, too proud to ask, lies to look cool, scared of the dark). "Kind but poor" is not a flaw.
+- STAKES: what the hero personally loses if nothing changes — concrete and small is fine (a friendship, a spot on the
+  team, a grandparent's tradition), not "the town is doomed".
+- THE TURN (around line 8–11): the obvious plan fails, backfires or a reveal reframes everything (the rule bites back,
+  the rival had a reason, the "monster" was lonely, the hero was wrong). No story that goes plan -> it works.
+- THE CHOICE: the hero makes a decision that COSTS them something (gives up their advantage, admits a mistake, risks
+  looking silly, shares the prize). The payoff comes from that choice — not from luck, and not only from a crowd.
+- CHANGE: someone (ideally the hero) is visibly different by the end; show it in the last shots, don't say it.
+- PLANT & PAYOFF: plant two specific details in the first third (an object, a habit, a line) and pay both off later.
+  The final line should usually call one of them back.
+- RIVALS AND SIDE CHARACTERS have a point of view: they want something too. No pure villains, no characters who
+  exist only to be laughed at.
+- THEME in one sentence, never said aloud ("being remembered beats being famous").
+- LET THE PEAK BREATHE: give the emotional or dramatic peak one held, line-free beat (`PAUSE = {line: 0.8-1.2}` in the
+  template) with the music swelling, before the button. Jokes never undercut the peak line itself; the button comes after.
+- Still funny: at least 5 laugh lines, deadpan old-man narrator, the slang rules below.
+- VARY THE SHAPE: the "smug winner vs kind struggler + the town secretly helps" shape was used in 003, 004, 005, 008
+  and 012 — do not use it again until it has been absent for 6 episodes. Shapes to explore: a mystery with clues, a
+  misunderstanding, a hero who is wrong and has to apologise, rivals who become a team, a sacrifice, a secret kept or
+  revealed, a two-hander between unlikely partners, a promise that is hard to keep, a story told from the "villain's" side.
+- Log it: the log row's premise ends with the turn and the choice, so later episodes can avoid repeating them.
+
+## POLISH (same request) — the quality bar before anything is published
+- STILLS: `python3 epN.py stills 270` now writes `sheet.jpg` (mid-shot) AND `sheet_ends.jpg` (first and last frame of
+  every shot) and prints `CAMERA WARN` lines for cameras underground, at the island rim or on top of their target.
+  Look at both sheets and fix every warning — a pushing camera that starts inside a cliff rock looks fine mid-shot.
+- FRAMING: the template's shot cameras frame tight; most outdoor shots need the camera 1.3–1.6x further back (see the
+  `DIST` multiplier wrapper in `ep16.py`'s `build_shot`). No heads, hands or props cut by the frame edge, no camera
+  pushed through scenery, nothing in the foreground covering a face, faces turned toward the camera on their line.
+- LIGHT: no blown-out glows (emissive halos covering more than about a quarter of the frame); night scenes still
+  readable. Keep each character's outfit and signature colour identical in every shot; keep time of day and screen
+  direction consistent inside a scene.
+- PERFORMANCE: every line has a matching action — the talking character lip-syncs (`speak(t)`), poses change with the
+  beat, reaction shots are real reactions (shock -> smile), and the emotional beat gets a slow push-in.
+- AUDIO: the template now ducks the music under the narration and lets it swell in pauses (`duck()`); keep SFX small.
+- FINAL REVIEW (do not skip): after `postN.py`, pull one frame per second of the finished mp4 into a contact sheet and
+  look at every frame. If any shot is broken (blocked camera, cut-off face, empty frame, glitch), fix it, delete that
+  `shotNN.mp4` and run `render` again (only missing shots re-render), then rerun `postN.py` — before publishing.
 
 ## STORY MOODS — every episode must feel different (user request, Dec 15 2026: "make sure the stories are
 interesting and differ heavily from one another, create scary, exciting, warming and funny scenarios")
@@ -199,6 +244,9 @@ On top of COMEDY WRITING (still dry, still funny, still not childish or dark):
   dicts, shot builders and STICKERS. Its helpers (bakery, bedroom, truck, scooter, mirror, wave_crowd, aura_pop,
   house_lights, night TINT, window_frame...) can be reused. `python3 ep8.py stills 270` makes a contact sheet;
   `python3 ep8.py render` renders (EGL warnings in the log are harmless). `ep6.py`/`ep7.py` are older-style references.
+  `ep16.py` (episode 012) is a reference for night lighting with glowing props (Glow/LIGHT tints, `glow()` halos,
+  `draw_fx`), the `DIST` camera multiplier, a house-and-yard set, hallway/kitchen/bedroom sets and the warming music.
+  Copy helpers from it, but still start from `ep8.py`.
 - `post8.py` (copy of `post6.py`'s quiet-SFX audio) — engagement pass (hook title, zoom punches, shake, flash, small quiet SFX). Copy it for each episode and
   update its events and HOOK (never boom/sting/loud cheer).
 

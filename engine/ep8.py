@@ -39,6 +39,9 @@ VB = [bounds(f'{OUT}/vo2/p{i}.wav') for i in range(N)]
 LEAD = 0.04
 D = [round((VB[i][1] - VB[i][0] + LEAD + 0.09) * FPS) / FPS for i in range(N)]
 D[-1] = round((D[-1] + 0.9) * FPS) / FPS
+PAUSE = {}                       # {line: seconds} - a held, line-free beat after that line (STORY DEPTH: let the peak breathe)
+for _k, _v in PAUSE.items():
+    D[_k] = round((D[_k] + _v) * FPS) / FPS
 
 
 def word_times(i):
@@ -974,6 +977,35 @@ def music(total, swell_at, bpm=94):
     return (out / max(1e-6, np.abs(out).max()) * 0.22).astype(np.float32)   # music peak well under the voice
 
 
+def check_cam(build, dur, n=7):
+    """POLISH: sample the camera across the whole shot and flag cameras that are underground, past the island rim,
+    or right on top of their target (they show up as brown/blurry frames that a single mid-shot still misses)."""
+    out = []
+    for k in range(n):
+        t = dur * k / (n - 1)
+        _, c, g, _ = build(t)
+        c, g = np.array(c, float), np.array(g, float)
+        if c[1] < 0.3:
+            out.append(f't={t:.2f}s camera height {c[1]:.2f} (underground / in the grass)')
+        if c[2] < -8.6 or abs(c[0]) > 16.0:
+            out.append(f't={t:.2f}s camera at x={c[0]:.1f} z={c[2]:.1f} is at the island rim (cliff rocks)')
+        if np.linalg.norm(c - g) < 0.9:
+            out.append(f't={t:.2f}s camera only {np.linalg.norm(c - g):.2f} from its target')
+    return sorted(set(out))[:4]
+
+
+def duck(music_track, voice_track, depth=0.45):
+    """POLISH: dip the music ~5 dB under the narration and let it swell back in the gaps (smooth, ~0.25 s)."""
+    hop = SR // 50
+    n = len(voice_track) // hop
+    env = np.array([np.abs(voice_track[k * hop:(k + 1) * hop]).max() if k * hop < len(voice_track) else 0 for k in range(n)])
+    on = (env > 0.02).astype(float)
+    on = np.convolve(on, np.ones(13) / 13, 'same')
+    g = 1 - depth * np.clip(on * 1.5, 0, 1)
+    g = np.interp(np.arange(len(music_track)), np.arange(n) * hop, g, right=1.0)
+    return (music_track * g).astype(np.float32)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     mode = sys.argv[1]
@@ -983,18 +1015,27 @@ if __name__ == '__main__':
         rw = int(sys.argv[2]) if len(sys.argv) > 2 else 270
         only = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else None
         os.environ['SPP'] = '1'
-        ims = []
+        ims, ends = [], []
         for n_, (i, part, off, dur) in enumerate(SH):
             if only and n_ not in only:
                 continue
             b = build_shot(i, part, dur)
-            st = render_scene(f'{OUT}/st.png', 0, b, overlay(i, off, b, dur), rw=rw, rh=rw * 16 // 9, times=[dur * 0.6])
+            for w in check_cam(b, dur):
+                print(f'CAMERA WARN shot {n_} (line {i} part {part}): {w}')
+            st = render_scene(f'{OUT}/st.png', 0, b, overlay(i, off, b, dur), rw=rw, rh=rw * 16 // 9,
+                              times=[dur * 0.6, min(0.08, dur * 0.1), dur * 0.95])
             im = cv2.resize(st[0], (270, 480))
             cv2.putText(im, str(n_), (8, 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 255), 2)
             ims.append(im)
+            pair = [cv2.resize(x, (135, 240)) for x in st[1:3]]
+            e = np.hstack(pair)
+            cv2.putText(e, f'{n_} start|end', (6, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+            ends.append(e)
         while len(ims) % 8:
-            ims.append(np.zeros_like(ims[0]))
+            ims.append(np.zeros_like(ims[0])); ends.append(np.zeros_like(ends[0]))
         cv2.imwrite(f'{OUT}/sheet.jpg', np.vstack([np.hstack(ims[k:k + 8]) for k in range(0, len(ims), 8)]))
+        # POLISH: the first and last frame of every shot (a pushing camera can start inside a tree or a cliff)
+        cv2.imwrite(f'{OUT}/sheet_ends.jpg', np.vstack([np.hstack(ends[k:k + 8]) for k in range(0, len(ends), 8)]))
     else:
         os.environ['SPP'] = os.environ.get('SPP', '2')
         files = []
@@ -1008,11 +1049,13 @@ if __name__ == '__main__':
         total = sum(D)
         a = music(total, sum(D[:max(1, N - 6)]) + 0.5) * 0.9
         st = 0.0
+        vt = np.zeros_like(a)
         for i in range(N):
             v = load_wav(f'{OUT}/vo2/p{i}.wav'); s0 = int(VB[i][0] * SR)
             v = v[s0:]
-            p = int((st + LEAD) * SR); a[p:p + len(v)] += v[:len(a) - p] * 1.15
+            p = int((st + LEAD) * SR); vt[p:p + len(v)] += v[:len(vt) - p] * 1.15
             st += D[i]
+        a = duck(a, vt) * 1.25 + vt          # music sits under the voice, swells in the pauses
         # no whooshes on cuts (user: no loud/noisy sound effects)
         a /= max(1, np.abs(a).max() / 0.95)
         write_wav(f'{OUT}/audio.wav', a)
