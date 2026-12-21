@@ -136,7 +136,7 @@ def face(sc, hy, r, mood='smile', talk=0.0, look=(0, 0), lid=0.0, brow_col=INK):
         x = s_ * ex + lx
         sc.ell((x, ey + ly, _fz(x, r)), (ew, eh, 0.008), INK, SMOOTH, R=rotm(-math.asin(x / r), 0, 0))
         if mood in ('angry', 'sad', 'smug', 'shock', 'scared'):
-            tilt = {'sad': 0.45, 'shock': -0.08, 'scared': 0.35, 'smug': -0.25 * s_ - 0.1, 'angry': -0.55}[mood] * s_
+            tilt = {'sad': -0.45, 'shock': -0.08, 'scared': -0.35, 'smug': -0.25 * s_ - 0.1, 'angry': 0.5}[mood] * s_
             by = ey + 0.075 + (0.03 if mood in ('shock', 'scared') else 0)
             bx = s_ * ex
             sc.push((bx, by, _fz(bx, r, 0.006)), rotm(-math.asin(bx / r), 0, tilt), 1.0)
@@ -172,7 +172,8 @@ def face(sc, hy, r, mood='smile', talk=0.0, look=(0, 0), lid=0.0, brow_col=INK):
 
 
 _POSE = None
-POSES = ('cheer', 'point', 'lunge', 'shrug', 'facepalm', 'dance', 'wave')
+POSES = ('cheer', 'point', 'lunge', 'shrug', 'facepalm', 'dance', 'wave', 'knock', 'hug')
+KNOCK = 0.0                 # 0..1 hand strike for pose='knock' (set it per frame from the shot builder)
 
 
 def person(sc, pos, s=1.0, yaw=0.0, skin='#f5cd30', shirt='#2f7fd6', pants='#1f3a8a', jacket=None,
@@ -214,6 +215,10 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#f5cd30', shirt='#2f7fd6', pants='#1f3
         legr = [0.06, 0.06]
     elif pose == 'facepalm':
         a2, armp[1], lean = 0.55, 2.35, 0.18
+    elif pose == 'knock':                                    # right fist up at a door, strikes driven by KNOCK
+        arm, a2, armp[1], lean = 0.08, 0.02, 1.75 - 0.35 * KNOCK, 0.05 + 0.03 * KNOCK
+    elif pose == 'hug':                                      # both arms forward around someone
+        arm, a2, armp, lean = -0.2, -0.2, [1.35, 1.35], 0.12
     elif pose == 'dance':                                    # stiff R6 dance: knee pops and arm swings
         k = math.sin(T * 7.5 + ph0)
         legp = [max(0, k) * -1.1, max(0, -k) * -1.1]
@@ -245,7 +250,7 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#f5cd30', shirt='#2f7fd6', pants='#1f3
                 rbox(sc, (0, 4.9 * u + k * 0.85 * u, -u - 0.01), (1.5 * u, 0.32 * u, 0.01), stripes, 0.002)
     elif stripes:
         for k in range(4):
-            rbox(sc, (0, 4.6 * u + k * 0.95 * u, 0), (4.03 * u, 0.38 * u, 2.03 * u), stripes, 0.012)
+            rbox(sc, (0, 4.6 * u + k * 0.95 * u, 0), (4.1 * u, 0.38 * u, 2.1 * u), stripes, 0.012)
     for i_, (side, a, ph) in enumerate(((-1, arm, math.pi), (1, a2, 0.0))):            # arms (shoulder pivot)
         pitch = hold * 1.5 + math.sin(walk + ph) * 1.0 * swing + (0.4 if sit else 0) + armp[i_]
         pitch += 0.07 * math.sin(T * 1.3 + ph0 + side) * idle
@@ -256,11 +261,11 @@ def person(sc, pos, s=1.0, yaw=0.0, skin='#f5cd30', shirt='#2f7fd6', pants='#1f3
             pitch += 0.25 * tg * (0.5 + 0.5 * math.sin(T * 3.1 + ph0 + 1.0))
         if a > 1.9:
             a = 1.9 + (a - 1.9) * 0.35
-        sc.push((side * 3 * u, 7.6 * u, 0), rotm(0, pitch, -side * (a + 0.03)), 1.0)
+        sc.push((side * 3 * u, 7.6 * u, 0), rotm(0, pitch, side * (a + 0.03)), 1.0)
         sleeve = 1.7 * u
         rbox(sc, (0, 0.4 * u - sleeve / 2, 0), (1.98 * u, sleeve, 1.98 * u), top, 0.014)
         if stripes and not jacket:
-            rbox(sc, (0, 0.4 * u - sleeve * 0.55, 0), (2.01 * u, 0.36 * u, 2.01 * u), stripes, 0.01)
+            rbox(sc, (0, 0.4 * u - sleeve * 0.55, 0), (2.08 * u, 0.36 * u, 2.08 * u), stripes, 0.01)
         rest = 4 * u - sleeve
         rbox(sc, (0, 0.4 * u - sleeve - rest / 2 + 0.006, 0), (1.94 * u, rest + 0.012, 1.94 * u), skin, 0.014)
         A['hand%d' % side] = sc._w((0, -3.4 * u, 0))

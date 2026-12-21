@@ -236,6 +236,12 @@ On top of COMEDY WRITING (still dry, still funny, still not childish or dark):
 - `r15.py` — `avatar()` (now draws the voxel person), `town_life()` (cars, benches, kids, balloons, birds, flowers, lamps, mailboxes).
 - `blocks.py` — `suburb()`, `stage()`, `spotlight()`, pets: `cat()`, `dog()`, `fishbowl()`, `rock()`, `mic()`.
 - `knit.py` — audio helpers (`load_wav`, `write_wav`, `boing`, `pluck`, `finish`).
+- `rbxcast.py` fixes (Dec 21 2026): raised arms now swing OUTWARD (they used to cross in front of the body and face), sad
+  and angry brows are no longer swapped, shirt stripes no longer flicker, new poses `knock` (driven by `rbxcast.KNOCK`) and
+  `hug`. Leave room at the sides for wide arms; for a prop held out to the side aim the camera between the face and the prop.
+- `ep27.py` (episode 023) — reference for doors (`door()` with a `view()` diorama behind it), many small indoor sets, pause-aware
+  word timing (`word_times`), splits by seconds from the line's end (negative numbers in SPLIT), and two-process rendering:
+  `HALF=0 python3 epN.py render & HALF=1 python3 epN.py render &`, then a plain `render` to assemble the video.
 - `ep8.py` — the TEMPLATE for new episodes. ALWAYS copy `ep8.py` (and `post8.py`), never a later episode file:
   `ep9.py`/`post9.py` (episode 005) were built from the older template (af_heart voice, older cast and music) and are
   kept only as references for their props (bus, bus interior, mall, museum, diner, big phone, battery sticker).
